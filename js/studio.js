@@ -149,10 +149,10 @@ async function develop(art, px) {
 const queue = [];
 let busy = false;
 
-// Runs `job` when everything asked for before it is done.
-function enqueue(job) {
+// Runs `job` when everything asked for before it is done, or with `first` as the next one.
+function enqueue(job, first = false) {
 	return new Promise((done) => {
-		queue.push({ job, done });
+		queue[first ? 'unshift' : 'push']({ job, done });
 		if (!busy) work();
 	});
 }
@@ -174,7 +174,7 @@ async function work() {
 const coming = new Map();
 
 // An image of the art, `px` on its shorter side. `save: false` is for what changes at once.
-async function imageOf(art, px, { save = true, wanted = () => true } = {}) {
+async function imageOf(art, px, { save = true, first = false, wanted = () => true } = {}) {
 	const key = `${writeArt(art)}@${px}`;
 	const have = recall(key);
 	if (have) return have;
@@ -185,7 +185,7 @@ async function imageOf(art, px, { save = true, wanted = () => true } = {}) {
 			keep(key, old);
 			return old;
 		}
-		const image = await enqueue(() => (wanted() ? develop(art, px) : null));
+		const image = await enqueue(() => (wanted() ? develop(art, px) : null), first);
 		if (!image) return null;
 		if (px <= 1300) keep(key, image);
 		if (save && px <= 900) setTimeout(() => store(key, image), 300);
@@ -227,9 +227,10 @@ function plain(c, w, h, art) {
 const turns = new WeakMap();
 
 // Draws `art` (an object or a code) on a canvas of width × height CSS pixels. Resolves when
-// it is there, with true, or false if something newer was asked for meanwhile. `title` and
+// it is there, with true, or false if something newer was asked for meanwhile. `first` goes
+// before others that wait. `title` and
 // `by` are taken and not used: no picture has words.
-export async function drawArt(canvas, art, { width, height, dpr = Math.min(2, globalThis.devicePixelRatio || 1), save = true } = {}) {
+export async function drawArt(canvas, art, { width, height, dpr = Math.min(2, globalThis.devicePixelRatio || 1), save = true, first = false } = {}) {
 	if (typeof art === 'string') art = readArt(art);
 	if (!art) return false;
 	const ratio = FORMATS[art.format];
@@ -241,9 +242,9 @@ export async function drawArt(canvas, art, { width, height, dpr = Math.min(2, gl
 	const mine = () => turns.get(canvas) === turn;
 	// As large as it takes to fill the canvas.
 	const px = sizeFor(Math.max(h * Math.max(1, 1 / ratio), (w / ratio) * Math.max(1, 1 / ratio)) * (ratio < 1 ? ratio : 1));
-	let image = await imageOf(art, px, { save, wanted: save ? undefined : mine });
+	let image = await imageOf(art, px, { save, first, wanted: save ? undefined : mine });
 	// Another canvas asked for it, and then did not want it.
-	if (!image && mine() && canDraw()) image = await imageOf(art, px, { save });
+	if (!image && mine() && canDraw()) image = await imageOf(art, px, { save, first });
 	if (!mine()) return false;
 	if (canvas.width !== w) canvas.width = w;
 	if (canvas.height !== h) canvas.height = h;
