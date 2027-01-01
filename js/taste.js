@@ -1,7 +1,7 @@
 // What goes with what. A roll picks a manner first, and the manner picks the rest from what
 // is known to look well in it. Nothing here draws; it only settles the values of PARTS.
 
-import { PALETTES, isDark } from './color.js';
+import { PALETTES, isDark, lightness } from './color.js';
 import { seedFrom } from './dice.js';
 
 // Lists with weights: 'name name*3 name*0.5'.
@@ -20,7 +20,7 @@ const FORMS = 'liquid*1.6 rings*1.4 head*2 foil*1.3 marble*1.3';
 const MANNERS = {
 	// Things standing in fog.
 	mist: {
-		often: 15,
+		often: 15, space: 0.14,
 		models: `${BUILT} blades head*0.8 peaks*2.5 trees*2.6 rocks*1.2 cables*0.5 craft*1.4 shards*0.5 stack*0.5`,
 		styles: 'fog',
 		palettes: 'fog reed ash*1.4 steel slate*1.1 frost petrol*1.3 heather*1.1 sand navy rust lichen wine*0.8 tarn plum oxide*0.7 blush*0.6 marsh clay*0.6',
@@ -28,7 +28,7 @@ const MANNERS = {
 		layouts: 'full*8 window*1.6 band*0.8 slices*0.8 lens*0.5 twin*0.4 disc*0.3',
 		fog: [0.4, 1.1], power: [0.8, 1.15], open: [0, 0.05],
 		surface: 'plain',
-		effects: 'sort*1.2 scan*0.8 tilt*1.2 dust scratch*0.35 leak*0.5 wrap*0.9 melt*0.3 oil*0.7 dew*0.9 mosh*0.5 folds*0.5 bloom*0.7', most: 2,
+		effects: 'sort*1.2 scan*0.8 tilt*1.2 dust scratch*0.35 leak*0.5 wrap*0.9 melt*0.3 oil*0.7 dew*0.9 mosh*0.5 folds*0.5 bloom*0.3', most: 2,
 		grain: [0.35, 0.8], color: [0.6, 1], punch: [-0.2, 0.3], faded: [0, 0.4], edges: [0.1, 0.5],
 	},
 	// Before a flat ground, with a good lamp.
@@ -98,7 +98,7 @@ const MANNERS = {
 	},
 	// Lines and dots of light on a dark ground.
 	trace: {
-		often: 9,
+		often: 9, space: 0.06,
 		models: 'totem*1.6 stack*1.3 craft*1.2 spine*1.6 plants*1.3 cage*1.4 mast*1.2 head*2.4 rings shell*1.3 town*1.1 tower peaks*1.5 trees liquid*0.8 speakers*0.7 cables*0.7 gates web*0.6',
 		styles: 'chalk*2 points*1.8 xray*1.8',
 		palettes: 'coal ember moss*0.8 tarn navy*1.2 plum*1.1 rust steel*1.2 bone*1.2 marsh petrol*1.3 wine*1.2 ash*0.5',
@@ -167,9 +167,9 @@ for (const m of Object.values(MANNERS)) for (const k of ['models', 'styles', 'se
 
 // Faces have to be one clear thing, also when they are as small as a letter.
 const FACE = {
-	models: pool('head*5 liquid*1.6 rings*1.5 stack*1.4 speakers*1.3 totem*1.4 blades*1.4 spine*0.7 shell*1.4 plants*1.2 rocks*1.2 cage*0.6 marble*0.9 foil*0.4 gates*0.8 craft*0.6 peaks*0.5 tower*0.5 trees*0.5'),
+	models: pool('head*5 liquid*1.6 rings*1.6 stack*1.5 speakers*1.3 totem*1.5 blades*1.4 spine*0.7 shell*1.4 plants*1.1 rocks*1.2 cage*0.6 marble*0.8 foil*0.3 gates*0.6 peaks*0.25 tower*0.3'),
 	layouts: pool('full*8 disc*0.9 figure*1.4 twin*0.9 split*0.6 slices*0.9 lens*0.9 band*0.3'),
-	manners: pool('mist*0.9 studio*2.2 night*1.1 ink*1.5 press*1.7 copy*1.2 trace*1.1 wreck*0.5 raster*0.8'),
+	manners: pool('mist*0.6 studio*2.2 night*1.1 ink*1.5 press*1.7 copy*1.2 trace*1.1 wreck*0.5 raster*0.8'),
 };
 const BANNER = {
 	models: pool('tower*1.6 town*1.5 mast*1.3 gates*0.5 peaks*3 trees*2.6 rocks*1.3 hoses*0.8 cables blades craft stack*1.4 speakers*0.6 head*1.6 liquid*1.2 rings*1.1 marble*0.8 foil*0.6 spine*0.8 swarm*0.8 veils*0.4 shards*0.7 plants*0.8 stairs web*0.5 cage*0.4 shell*0.5'),
@@ -204,6 +204,9 @@ function refuses(a) {
 	if (a.scheme === 'dark' && is(style, 'fog studio copy') && isDark(PALETTES[palette])) return true;
 	if (model === 'craft' && style === 'night' && a.scheme === 'dark') return true;
 	if (is(style, 'studio') && is(model, 'trees mast cage plants') && a.scheme === 'quiet') return true;
+	// White things in pale fog are not there; white ones lose their form in three inks.
+	if (a.scheme === 'white' && style === 'fog' && lightness(PALETTES[palette][0]) > 0.5) return true;
+	if (a.manner === 'raster' && a.scheme === 'white') return true;
 	// Thin things drown in a screen of dots or in flat shapes.
 	if (is(model, 'mast cage trees swarm') && is(style, 'riso cut copy dots graphite') && model !== 'trees') return true;
 	if (is(model, 'swarm veils') && !is(style, 'night points fog studio')) return true;
@@ -223,7 +226,7 @@ export function taste(roll, format) {
 	const manner = roll.weigh(face ? meet(often, FACE.manners) : often);
 	const m = MANNERS[manner];
 	const some = ([a, b]) => roll.between(a, b);
-	const a = {};
+	const a = { manner };
 	const models = face ? meet(m.models, FACE.models) : wide ? meet(m.models, BANNER.models) : m.models;
 	const layouts = face ? meet(m.layouts, FACE.layouts, 0.6) : wide ? meet(m.layouts, BANNER.layouts, 0.6) : m.layouts;
 	for (let i = 0; i < 24; i++) {
@@ -273,7 +276,7 @@ export function taste(roll, format) {
 	[a.side, a.high, a.front] = { side: [s * roll.between(0.6, 1), roll.between(0.1, 0.6), roll.between(0.15, 0.5)], behind: [s * roll.between(0.4, 1), roll.between(0.2, 0.7), -roll.between(0.1, 0.5)], above: [s * roll.between(0, 0.35), roll.between(0.75, 1), roll.between(0.1, 0.45)], front: [s * roll.between(0.1, 0.5), roll.between(0.3, 0.6), roll.between(0.7, 1)] }[light];
 	a.soft = roll.pick([0.002, 0.004, 0.008, 0.018]);
 	a.power = some(m.power) * (light === 'behind' && !m.styles.night ? 1.12 : 1);
-	a.fog = some(m.fog);
+	a.fog = some(m.fog) * (face ? 0.5 : 1) * (lightness(ground[0]) > 0.7 ? 0.75 : 1);
 	a.open = some(m.open);
 	a.focus = roll.pick([0.25, 0.35, 0.45, 0.3]);
 	a.contrast = some(m.contrast || [1.05, 1.35]);
@@ -313,7 +316,9 @@ export function taste(roll, format) {
 	const broken = () => effects.reduce((s, [e]) => s + (breaks[e] || 0), 0);
 	for (let i = 0; i < n; i++) {
 		const next = roll.weigh(m.effects);
+		if (face && ['mosh', 'cells', 'melt', 'dew'].includes(next)) continue;
 		if (breaks[next] && broken() + breaks[next] > 1.7) continue;
+		if (next === 'scan' && ['window', 'disc', 'sheet'].includes(a.layout) && roll.chance(0.6)) continue;
 		add(next, face ? roll.between(0.15, 0.5) : roll.between(0.2, 0.85));
 	}
 	// First what changes the picture, then what lies on it.

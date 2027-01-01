@@ -247,7 +247,8 @@ export function suits(art) {
 export function reshape(art, format) {
 	if (art.format === format) return art;
 	const next = grow(format, art.seed);
-	for (const name in PARTS) if (!['zoom', 'x', 'y', 'layout', 'layoutSeed'].includes(name)) next[name] = art[name];
+	const own = ['zoom', 'x', 'y', 'layout', 'layoutSeed', 'detail', ...(format === 'face' ? ['mark', 'trim', 'effects'] : [])];
+	for (const name in PARTS) if (!own.includes(name)) next[name] = art[name];
 	return next;
 }
 

@@ -20,6 +20,8 @@ float tintLuma(int m){ return luma(toScreen(uTint[m])); }
 // How light a point is, 0 to 1, for styles that only know light and dark.
 float tone(Spot s){
 	if(!s.on) return 1.;
+	// The ground is the paper: only shadows are seen on it.
+	if(s.m==7) return mix(1.,mix(.34,1.,clamp(s.key/max(.12,dot(s.n,uL)),0.,1.))*mix(.55,1.,s.nook),exp(-max(0.,s.z-.3)*3.));
 	float w=uMade[s.m].w; float a=mix(.42,1.,tintLuma(s.m));
 	float t=(s.key*.72+s.sky*s.nook*.34)*mix(.72,1.18,s.grain)*a;
 	t=mix(t,s.shine*.62*mix(.6,1.,s.nook),clamp(w,0.,.9))+s.shine*.3*(1.-w)*step(.02,s.shine-.02);
@@ -57,7 +59,8 @@ float cuts(Spot s,vec3 axis,float dense,float wob){
 float line(float near,float width,float soft){ return smoothstep(width+soft,width-soft,1.-near); }
 float rows(float x){ return abs(fract(x)-.5)*2.; }
 vec3 sky(vec2 q){
-	vec3 g=uPal[0]; vec2 d=pic(q)-uSunAt;
+	// At night fog is lighter than what is behind it.
+	vec3 g=mix(uPal[0],uPal[3],.34*min(1.,uFog)*smoothstep(.12,.0,luma(uPal[0]))); vec2 d=pic(q)-uSunAt;
 	float sun=exp(-dot(d,d)*1.6);
 	float cloud=fbm(vec3(pic(q)*vec2(1.3,2.1)+uSeed,uSeed*.1),4)-.5;
 	return g*(.86+.22*q.y+.3*sun*uWay+cloud*.22*uFog);
@@ -163,7 +166,7 @@ S.chalk = `void main(){ vec2 p=pic(uv); vec2 j=back((vec2(noise(p*70.),noise(p*7
 	float e=edge(uv+j,px*2.2,1.)*.85+edge(uv-j,px*1.1,1.)*.5; float t=s.on?tone(s):0.; float dust=fbm(p*190.,2);
 	float l=0.; if(s.on){ float c=fract((t*.7+s.grain*.9)*9.); l=smoothstep(.16,.02,abs(c-.5))*.55+smoothstep(.55,1.,t)*.35;
 		l+=line(cuts(s,normalize(vec3(.3,.8,.5)),90.*uDetail,(s.grain-.5)*.05),.22*t,.2)*.35; }
-	float a=clamp(e+l,0.,1.)*smoothstep(.22,.62,dust+.12); if(s.on) a*=mix(1.,exp(-max(0.,s.z-.1)*2.),min(1.,uFog+.25));
+	float a=clamp(e*1.15+l*1.3,0.,1.)*smoothstep(.2,.56,dust+.14); if(s.on) a*=mix(1.,exp(-max(0.,s.z-.1)*2.),min(1.,uFog+.25));
 	vec3 c=s.on&&(s.m==2||s.m==6)?uPal[4]:uPal[2]; o=vec4(toScreen(c),clamp(a*1.05,0.,.94)); }`;
 
 // Shapes cut out of flat color.

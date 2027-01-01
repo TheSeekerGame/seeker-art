@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+		<title>SEEKER ART</title>
+		<meta name="description" content="Covers, pictures, and banners. Each one is a link." />
+		<meta name="theme-color" content="#000000" />
+		<meta property="og:type" content="website" />
+		<meta property="og:title" content="SEEKER ART" />
+		<meta property="og:description" content="Covers, pictures, and banners. Each one is a link." />
+		<meta property="og:image" content="https://theseekergame.github.io/seeker-art/og.png" />
+		<meta property="og:image:width" content="1200" />
+		<meta property="og:image:height" content="630" />
+		<meta name="twitter:card" content="summary_large_image" />
+		<meta name="twitter:site" content="@TheSeekerGame" />
+		<meta name="twitter:title" content="SEEKER ART" />
+		<meta name="twitter:image" content="https://theseekergame.github.io/seeker-art/og.png" />
+		<link rel="icon" href="favicon.png" />
+		<link rel="preconnect" href="https://fonts.googleapis.com" />
+		<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+		<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+		<link rel="stylesheet" href="css/maker.css" />
+		<link rel="stylesheet" href="css/app.css" />
+		<link rel="modulepreload" href="js/embed.js" />
+	</head>
+	<body>
+		<header class="top">
+			<h1 class="brand">SEEKER ART</h1>
+			<div class="seg" role="group" aria-label="what to make">
+				<button type="button" data-format="cover">cover</button>
+				<button type="button" data-format="face">picture</button>
+				<button type="button" data-format="banner">banner</button>
+			</div>
+			<div class="out">
+				<button type="button" class="btn" id="link">copy link</button>
+				<button type="button" class="btn" id="share" hidden>share</button>
+				<button type="button" class="btn" id="save">save png</button>
+			</div>
+		</header>
+		<main>
+			<div id="maker"><noscript>SEEKER ART needs JavaScript and WebGL.</noscript></div>
+			<section class="wall">
+				<button type="button" class="btn" id="many"></button>
+				<div class="tiles" id="tiles"></div>
+			</section>
+		</main>
+		<footer class="foot">
+			<a href="https://theseekergame.github.io/seeker-radio/">SEEKER RADIO</a>
+			<a href="https://theseekergame.github.io/seeker-audio/">SEEKER AUDIO</a>
+			<a href="https://github.com/TheSeekerGame/seeker-art">source</a>
+		</footer>
+		<p class="toast" id="toast" role="status"></p>
+		<script type="module" src="js/app.js"></script>
+	</body>
+</html>

@@ -18,7 +18,7 @@ export function sign(roll, n = 5) {
 		const count = g.flat().reduce((a, b) => a + b, 0);
 		if (count < n * n * 0.3 || count > n * n * 0.78) continue;
 		// A full stroke along a small grid makes a letter of it.
-		if (n < 5 && (g.some((row) => !row.includes(0)) || g[0].some((_, j) => g.every((row) => row[j])))) continue;
+		if (n < 6 && (g.some((row) => !row.includes(0)) || g[0].some((_, j) => g.every((row) => row[j])))) continue;
 		if (g.some((row) => !row.includes(1)) || g[0].some((_, j) => !g.some((row) => row[j]))) continue;
 		return g;
 	}
