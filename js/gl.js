@@ -41,11 +41,7 @@ export class Glass {
 		const gl = this.canvas.getContext('webgl2', { alpha: true, antialias: false, depth: false, premultipliedAlpha: true, preserveDrawingBuffer: false, powerPreference: 'high-performance' });
 		if (!gl) throw new Error('no webgl2');
 		this.gl = gl;
-		this.lost = false;
-		this.canvas.addEventListener('webglcontextlost', (e) => {
-			e.preventDefault();
-			this.lost = true;
-		});
+		this.canvas.addEventListener('webglcontextlost', (e) => e.preventDefault());
 		this.parallel = gl.getExtension('KHR_parallel_shader_compile');
 		this.most = Math.min(gl.getParameter(gl.MAX_TEXTURE_SIZE), 8192);
 		this.programs = new Map();

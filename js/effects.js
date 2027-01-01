@@ -105,6 +105,10 @@ F.negative = `void main(){ vec2 p=pic(uv); vec3 c=at(uv); float d=uArg.w>.5?leng
 // Light that spills.
 F.bloom = `void main(){ vec3 c=at(uv), b=texture(uU,uv).rgb; o=vec4(1.-(1.-c)*(1.-min(b*(.35+1.1*uAmt),1.)),1.); }`;
 const SHRINK = `void main(){ vec3 s=vec3(0.); for(int i=0;i<16;i++) s+=at(uv+(vec2(i&3,i>>2)-1.5)*.25/uSize); o=vec4(s/16.,1.); }`;
+// What a picture is on the whole, and how far its strongest part is from that.
+const MEASURE = `void main(){ vec3 m=vec3(0.); for(int i=0;i<256;i++) m+=at((vec2(i&15,i>>4)+.5)/16.); m/=256.; float far=0., next=0.; for(int i=0;i<256;i++){ float d=abs(luma(at((vec2(i&15,i>>4)+.5)/16.)-m)); if(d>far){ next=far; far=d; } else next=max(next,d); } o=vec4(m,next); }`;
+// A faint picture is printed harder, as in a darkroom.
+const DEVELOP = `void main(){ vec4 m=texture(uU,vec2(.5)); float k=clamp(uAmt/max(m.a,.01),1.,2.6); vec3 c=at(uv); o=vec4(clamp(m.rgb+(c-m.rgb)*k,0.,1.),1.); }`;
 const GLOW = `void main(){ vec3 s=vec3(0.); float w=0.; float turn=rnd(ivec2(gl_FragCoord.xy))*6.283; for(int i=0;i<36;i++){ float r=(float(i)+.5)/36.; float t=turn+float(i)*2.39996; vec3 c=at(uv+back(vec2(cos(t),sin(t))*r*r*uArg.x)); if(uArg.y>.5){ float l=luma(c); c*=smoothstep(uArg.z,uArg.z+.35,l); } float k=exp(-r*2.2)*r; s+=c*k; w+=k; } o=vec4(s/w,1.); }`;
 
 // Sharp only along a line, or in the middle.
@@ -151,5 +155,7 @@ export const surfaceProgram = (glass) => program(glass, 'surface', SURFACE);
 export const placeProgram = (glass) => program(glass, 'place', PLACE);
 export const finishProgram = (glass) => program(glass, 'finish', FINISH);
 export const shrinkProgram = (glass) => program(glass, 'shrink', SHRINK);
+export const measureProgram = (glass) => program(glass, 'measure', MEASURE);
+export const developProgram = (glass) => program(glass, 'develop', DEVELOP);
 export const glowProgram = (glass) => program(glass, 'glow', GLOW);
 export const effectProgram = (glass, name) => program(glass, `effect ${name}`, F[name]);

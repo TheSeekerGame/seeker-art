@@ -5,7 +5,7 @@ import { Glass, Lost } from './gl.js';
 import { MODELS } from './models.js';
 import { spaceProgram, nookPrograms, lookAt, sunAt, drawSpace } from './space.js';
 import { styleProgram, lensProgram } from './styles.js';
-import { surfaceProgram, placeProgram, finishProgram, glowProgram, shrinkProgram, effectProgram, SURFACES } from './effects.js';
+import { surfaceProgram, placeProgram, finishProgram, glowProgram, shrinkProgram, measureProgram, developProgram, effectProgram, SURFACES } from './effects.js';
 import { drawMarks } from './marks.js';
 import { dice, lerp } from './dice.js';
 import { toLinear } from './color.js';
@@ -127,8 +127,10 @@ export async function paint(glass, plan, px) {
 		const finish = finishProgram(glass);
 		const glow = glowProgram(glass);
 		const shrink = shrinkProgram(glass);
+		const measure = measureProgram(glass);
+		const develop = developProgram(glass);
 		const effects = plan.fx.map(([name]) => effectProgram(glass, name));
-		for (const p of [surface, place, finish, glow, shrink, ...effects]) await glass.wait(p);
+		for (const p of [surface, place, finish, glow, shrink, measure, develop, ...effects]) await glass.wait(p);
 		// Views are drawn larger and come out smooth.
 		const more = px < 640 ? 2 : px < 1100 ? 1.5 : px < 1700 ? 1.25 : 1;
 		const views = [];
@@ -167,6 +169,18 @@ export async function paint(glass, plan, px) {
 			gl.drawArrays(gl.TRIANGLES, 0, 3);
 		}
 		gl.disable(gl.BLEND);
+		// As strong as it has to be to be seen.
+		{
+			const sizes = [128, 16].map((k) => [Math.round(plan.w * k), Math.round(plan.h * k)]);
+			const [a, b] = sizes.map(([w, h]) => glass.page(w, h));
+			const one = glass.page(1, 1);
+			glass.fill(a, shrink, { uT: now, uSize: sizes[0], uShort: 128 });
+			glass.fill(b, shrink, { uT: a, uSize: sizes[1], uShort: 16 });
+			glass.fill(one, measure, { uT: b, uSize: [1, 1], uShort: 1 });
+			glass.fill(next, develop, { ...base, uT: now, uU: one, uAmt: 0.27 });
+			glass.free(a, b, one);
+			[now, next] = [next, now];
+		}
 		const mark = () => {
 			if (!plan.marks) return;
 			glass.sheet ||= typeof OffscreenCanvas === 'undefined' ? document.createElement('canvas') : new OffscreenCanvas(8, 8);

@@ -183,16 +183,17 @@ const meet = (a, b, much = 1) => {
 	return Object.keys(out).length ? out : a;
 };
 
+const is = (v, text) => text.split(' ').includes(v);
+
 // Pairs that are too close to something that exists, or that do not work.
 function refuses(a) {
 	const [model, style, palette, layout] = [a.model, a.style, a.palette, a.layout];
-	const is = (v, text) => text.split(' ').includes(v);
 	if (model === 'tower' && style === 'fog' && is(palette, 'fog frost ash paper') && a.scheme !== 'dark') return true;
 	if (model === 'hoses' && is(palette, 'reed lichen fog marsh')) return true;
 	if (model === 'marble' && is(style, 'pen dots engrave graphite') && is(palette, 'biro cream paper')) return true;
-	if (model === 'trees' && is(style, 'dots graphite pen') && is(palette, 'frost ice biro')) return true;
+	if (model === 'trees' && is(style, 'dots graphite pen engrave plan') && is(palette, 'frost ice biro')) return true;
 	if (model === 'craft' && is(style, 'engrave riso') && is(palette, 'paper blush cream')) return true;
-	if (model === 'rings' && is(palette, 'moss')) return true;
+	if (model === 'rings' && is(palette, 'moss marsh reed')) return true;
 	if (model === 'veils' && is(palette, 'ember rust coal')) return true;
 	if (model === 'stack' && is(palette, 'navy')) return true;
 	if (model === 'web' && is(palette, 'slate')) return true;
@@ -208,7 +209,7 @@ function refuses(a) {
 	if (a.face && style === 'night' && a.scheme === 'dark') return true;
 	// White things in pale fog are not there; white ones lose their form in three inks.
 	if (a.scheme === 'white' && style === 'fog' && lightness(PALETTES[palette][0]) > 0.5) return true;
-	if (a.manner === 'raster' && a.scheme === 'white') return true;
+	if (a.manner === 'raster' && (a.scheme === 'white' || is(model, 'trees mast cage cables spine web stairs'))) return true;
 	// Thin things drown in a screen of dots or in flat shapes.
 	if (is(model, 'mast cage trees swarm') && is(style, 'riso cut copy dots graphite') && model !== 'trees') return true;
 	if (is(model, 'swarm veils') && !is(style, 'night points fog studio')) return true;
@@ -321,6 +322,10 @@ export function taste(roll, format) {
 		if (face && ['mosh', 'cells', 'melt', 'dew'].includes(next)) continue;
 		if (breaks[next] && broken() + breaks[next] > 1.7) continue;
 		if (next === 'scan' && ['window', 'disc', 'sheet'].includes(a.layout) && roll.chance(0.6)) continue;
+		if (next === 'melt') {
+			if (!is(a.model, 'facade marble foil')) add(next, roll.between(0.15, 0.55));
+			continue;
+		}
 		// A little of the colors apart is a lens; a lot is a trick.
 		if (next === 'split' || next === 'misprint') {
 			add(next, roll.between(0.1, 0.5));

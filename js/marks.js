@@ -262,10 +262,11 @@ export function drawMarks(c, w, h, { mark, trim, seed, where }) {
 		drawSign(c, sign(roll, Math.max(4, n)), -size * 0.29, -size * 0.29, size * 0.58, { look: look === 'outline' ? 'joined' : look, color: second });
 		c.restore();
 	} else if (mark === 'column' || mark === 'row') {
-		const size = short * roll.pick([0.022, 0.032, 0.05]);
-		const count = roll.int(5, 14);
+		// Apart, so that they never make a line of writing.
+		const size = short * roll.pick([0.032, 0.042, 0.055]);
+		const count = roll.int(3, 9);
 		const [x, y] = spot(size, ...corner);
-		const step = size * roll.pick([1.3, 1.6, 2.2]);
+		const step = size * roll.pick([2, 2.6, 3.4]);
 		for (let i = 0; i < count; i++) {
 			if (mark === 'column') {
 				if (i * step > h * 0.86 || roll.chance(0.1)) continue;
