@@ -25,6 +25,8 @@ function shown() {
 
 for (const b of document.querySelectorAll('.seg button')) b.onclick = () => maker.setFormat(b.dataset.format);
 
+for (const a of document.querySelectorAll('.follow')) a.insertAdjacentHTML('afterbegin', EYE);
+
 // --- Taking it along --------------------------------------------------------------------------
 
 let gone = 0;
