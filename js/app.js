@@ -48,7 +48,7 @@ $('link').onclick = async () => {
 
 $('share').hidden = !navigator.share;
 document.body.classList.toggle('can-share', !!navigator.share);
-$('share').onclick = () => navigator.share({ title: 'SEEKER ART', url: linkOf() }).catch(() => {});
+$('share').onclick = () => navigator.share({ title: 'SEEKER ART', text: 'made with @TheSeekerGame', url: linkOf() }).catch(() => {});
 
 $('save').onclick = async () => {
 	$('save').disabled = true;
