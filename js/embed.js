@@ -1,6 +1,6 @@
 // SEEKER ART for other pages. What is exported here stays as it is.
 //
-//   import { artFor, drawArt } from 'https://theseekergame.github.io/seeker-art/js/embed.js';
+//   import { artFor, drawArt } from 'https://seekerspace.net/seeker-art/js/embed.js';
 //   await drawArt(canvas, artFor(anyText, { format: 'cover' }), { width: 300, height: 300 });
 //
 // readArt(code)            an art object, or null for anything that is not a code

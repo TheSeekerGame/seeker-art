@@ -2,7 +2,7 @@
 
 Covers, profile pictures, and banners for music.
 
-**https://theseekergame.github.io/seeker-art/**
+**https://seekerspace.net/seeker-art/**
 
 One button makes another picture. A picture is a link: `?a=a2.ck3v9q2xmz` is all there is of it, and it looks the same for everyone who opens it.
 
@@ -19,10 +19,10 @@ There are never words on a picture. Now and then there are signs, made on a grid
 
 ## On other pages
 
-[`js/embed.js`](js/embed.js) is one file for other pages, and [SEEKER SPACE](https://theseekergame.github.io/seeker-space/) draws its pictures with it.
+[`js/embed.js`](js/embed.js) is one file for other pages, and [SEEKER SPACE](https://seekerspace.net/) draws its pictures with it.
 
 ```js
-import { artFor, drawArt, ArtMaker } from 'https://theseekergame.github.io/seeker-art/js/embed.js';
+import { artFor, drawArt, ArtMaker } from 'https://seekerspace.net/seeker-art/js/embed.js';
 
 drawArt(canvas, artFor('any text', { format: 'cover' }), { width: 300, height: 300 });
 
@@ -48,7 +48,7 @@ There is nothing to build and nothing to install.
 
 ## Yes or no
 
-[`/rate/`](https://theseekergame.github.io/seeker-art/rate/) asks about one cover after another and keeps the answers in the browser. Its results copy as text, and `node tools/votes.mjs votes.txt sheets/` counts what was liked and draws it on sheets. That is what the taste is tuned by.
+[`/rate/`](https://seekerspace.net/seeker-art/rate/) asks about one cover after another and keeps the answers in the browser. Its results copy as text, and `node tools/votes.mjs votes.txt sheets/` counts what was liked and draws it on sheets. That is what the taste is tuned by.
 
 ## License
 
