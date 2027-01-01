@@ -13,6 +13,7 @@ export const STUFF = {
 	concrete: [1, 0.5, 0.95, 0],
 	metal: [2, 0, 0.3, 0.75],
 	chrome: [0, 0, 0.04, 1],
+	foil: [0, 0, 0.17, 1],
 	stone: [3, 0.6, 0.9, 0],
 	paint: [4, 0, 0.5, 0.1],
 	paper: [5, 0.5, 1, 0],

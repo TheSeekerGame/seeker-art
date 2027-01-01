@@ -2,6 +2,36 @@
 
 import { dice, lerp } from './dice.js';
 
+// What a sign must not look like, turned any way: the letters and digits that are even on both sides.
+const LETTERS = ['01110 10001 11111 10001 10001', '01110 11011 11111 11011 11011', '10001 10001 11111 10001 10001', '11011 11011 11111 11011 11011', '11111 00100 00100 00100 11111', '10001 11011 10101 10001 10001', '11011 11111 11111 10101 10101', '11111 10101 10101 10101 10101', '01110 10001 10001 10001 01110', '11111 10001 10001 10001 11111', '11111 11011 11011 11011 11111', '11111 00100 00100 00100 00100', '11111 01110 01110 01110 01110', '10001 10001 10001 10001 01110', '11011 11011 11011 11011 01110', '11011 11011 11011 11111 11111', '10001 10001 01010 01010 00100', '10001 10001 10101 11011 10001', '10101 10101 10101 10101 11111', '10001 01010 00100 01010 10001', '11011 11111 01110 11111 11011', '10001 01010 00100 00100 00100', '11011 11111 01110 01110 01110', '01110 10001 01110 10001 01110', '11111 10001 11111 10001 11111', '11011 01110 00100 01110 11011'].map((t) => t.split(' ').map((row) => [...row].map(Number)));
+const turned = (g) => g[0].map((_, j) => g.map((row) => row[j]).reverse());
+
+function reads(g) {
+	const n = g.length;
+	for (let turn = 0, t = g; turn < 4; turn++, t = turned(t)) {
+		for (const letter of LETTERS) {
+			let off = 0;
+			for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) if (t[i][j] !== letter[Math.floor((i + 0.5) * 5 / n)][Math.floor((j + 0.5) * 5 / n)]) off++;
+			if (off <= n * n * 0.2) return true;
+		}
+	}
+	return false;
+}
+
+function pieces(g) {
+	const left = new Set(g.flatMap((row, i) => row.flatMap((v, j) => (v ? [i * 9 + j] : []))));
+	let n = 0;
+	for (const first of left) {
+		n++;
+		const next = [first];
+		while (next.length) {
+			const k = next.pop();
+			if (left.delete(k)) next.push(k + 1, k - 1, k + 9, k - 9);
+		}
+	}
+	return n;
+}
+
 // Rows of 0 and 1. Mirrored or not, never turned.
 export function sign(roll, n = 5) {
 	for (let tries = 0; tries < 40; tries++) {
@@ -20,6 +50,8 @@ export function sign(roll, n = 5) {
 		// A full stroke along a small grid makes a letter of it.
 		if (n < 6 && (g.some((row) => !row.includes(0)) || g[0].some((_, j) => g.every((row) => row[j])))) continue;
 		if (g.some((row) => !row.includes(1)) || g[0].some((_, j) => !g.some((row) => row[j]))) continue;
+		// A letter is one piece, so a small sign is two or more.
+		if (n < 5 ? pieces(g) < 2 : reads(g)) continue;
 		return g;
 	}
 	return Array.from({ length: n }, (_, i) => Array.from({ length: n }, (_, j) => ((i * j + i + j) % 3 ? 1 : 0)));

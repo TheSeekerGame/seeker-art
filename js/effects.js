@@ -55,16 +55,16 @@ void main(){ vec2 p=pic(uv)-uBox.xy; p=vec2(p.x*uTurn.x+p.y*uTurn.y,p.y*uTurn.x-
 const F = {};
 
 // Pixels in order of their light, along lines that end where the thing does; some lines are
-// dragged on past its edge.
-F.sort = `bool in_(vec3 c){ float l=luma(c); return distance(c,toScreen(uPal[0]))>uArg.z&&l<uArg.w; }
-void main(){ vec2 dir=uArg.xy, side=vec2(-dir.y,dir.x), p=pic(uv), e=uSize/uShort; float thick=max(1./uShort,1./760.); float id=floor(dot(p,side)/thick); float lane=(id+.5)*thick; float s=dot(p,dir); vec2 base=side*lane;
+// dragged on past its edge. Where the thing is, a small copy tells (uU), the same at any size.
+F.sort = `bool in_(vec2 q){ vec3 c=texture(uU,back(q)).rgb; return distance(c,toScreen(uPal[0]))>uArg.z&&luma(c)<uArg.w; }
+void main(){ vec2 dir=uArg.xy, side=vec2(-dir.y,dir.x), p=pic(uv), e=uSize/uShort; float thick=1./760.; float id=floor(dot(p,side)/thick); float lane=(id+.5)*thick; float s=dot(p,dir); vec2 base=side*lane;
 	float r=rnd(ivec2(int(id)+4000,int(uSeed*900.))); float group=noise(vec2(lane*13.+uSeed*3.,2.))*.7+noise(vec2(lane*61.,uSeed*9.))*.3; vec3 here=at(back(base+dir*s));
 	float region=fbm(vec2(lane*2.1+uSeed*7.,s*1.1),3)*.6+group*.4; float need=.66-.42*uAmt; if(region<need){ o=vec4(at(uv),1.); return; }
 	float st=.0085; float reach=mix(.12,.6,uAmt)*(.35+.65*group);
-	if(!in_(here)){ float far=reach*pow(r,1.7)*smoothstep(need,need+.16,region)*1.25; for(int i=1;i<72;i++){ float k=float(i)*st*.7; if(k>far) break; vec2 q=base+dir*(s-k); if(any(lessThan(q,vec2(0.)))||any(greaterThan(q,e))) break; if(in_(at(back(q)))){ vec3 c=at(back(base+dir*(s-k-.006-k*.22))); o=vec4(mix(c,here,smoothstep(.65,1.,k/far)*.55),1.); return; } } o=vec4(at(uv),1.); return; }
+	if(!in_(base+dir*s)){ float far=reach*pow(r,1.7)*smoothstep(need,need+.16,region)*1.25; for(int i=1;i<72;i++){ float k=float(i)*st*.7; if(k>far) break; vec2 q=base+dir*(s-k); if(any(lessThan(q,vec2(0.)))||any(greaterThan(q,e))) break; if(in_(q)){ vec3 c=at(back(base+dir*(s-k-.006-k*.22))); o=vec4(mix(c,here,smoothstep(.65,1.,k/far)*.55),1.); return; } } o=vec4(at(uv),1.); return; }
 	float a=0.,b=0.; 
-	for(int i=1;i<64;i++){ float k=float(i)*st; if(k>reach) break; vec2 q=base+dir*(s-k); if(any(lessThan(q,vec2(0.)))||any(greaterThan(q,e))||!in_(at(back(q)))) break; a=k; }
-	for(int i=1;i<64;i++){ float k=float(i)*st; if(k>reach) break; vec2 q=base+dir*(s+k); if(any(lessThan(q,vec2(0.)))||any(greaterThan(q,e))||!in_(at(back(q)))) break; b=k; }
+	for(int i=1;i<64;i++){ float k=float(i)*st; if(k>reach) break; vec2 q=base+dir*(s-k); if(any(lessThan(q,vec2(0.)))||any(greaterThan(q,e))||!in_(q)) break; a=k; }
+	for(int i=1;i<64;i++){ float k=float(i)*st; if(k>reach) break; vec2 q=base+dir*(s+k); if(any(lessThan(q,vec2(0.)))||any(greaterThan(q,e))||!in_(q)) break; b=k; }
 	float all=a+b; if(all<.02){ o=vec4(at(uv),1.); return; } vec4 bin[12]; for(int i=0;i<12;i++) bin[i]=vec4(0.);
 	for(int i=0;i<30;i++){ vec3 c=at(back(base+dir*(s-a+all*(float(i)+.5)/30.))); int k=int(clamp(pow(luma(c),.8)*12.,0.,11.)); bin[k]+=vec4(c,1.); }
 	float want=a/all*30., sum=0.; vec3 c=here, last=vec3(-1.); for(int i=0;i<12;i++){ if(bin[i].a<.5) continue; vec3 m=bin[i].rgb/bin[i].a; if(last.x<0.) last=m; if(want<sum+bin[i].a){ c=mix(last,m,smoothstep(0.,1.,(want-sum)/bin[i].a*1.4)); break; } sum+=bin[i].a; last=m; c=m; }
@@ -104,6 +104,7 @@ F.negative = `void main(){ vec2 p=pic(uv); vec3 c=at(uv); float d=uArg.w>.5?leng
 
 // Light that spills.
 F.bloom = `void main(){ vec3 c=at(uv), b=texture(uU,uv).rgb; o=vec4(1.-(1.-c)*(1.-min(b*(.35+1.1*uAmt),1.)),1.); }`;
+const SHRINK = `void main(){ vec3 s=vec3(0.); for(int i=0;i<16;i++) s+=at(uv+(vec2(i&3,i>>2)-1.5)*.25/uSize); o=vec4(s/16.,1.); }`;
 const GLOW = `void main(){ vec3 s=vec3(0.); float w=0.; float turn=rnd(ivec2(gl_FragCoord.xy))*6.283; for(int i=0;i<36;i++){ float r=(float(i)+.5)/36.; float t=turn+float(i)*2.39996; vec3 c=at(uv+back(vec2(cos(t),sin(t))*r*r*uArg.x)); if(uArg.y>.5){ float l=luma(c); c*=smoothstep(uArg.z,uArg.z+.35,l); } float k=exp(-r*2.2)*r; s+=c*k; w+=k; } o=vec4(s/w,1.); }`;
 
 // Sharp only along a line, or in the middle.
@@ -149,5 +150,6 @@ const program = (glass, name, text) => glass.start(name, COMMON + text);
 export const surfaceProgram = (glass) => program(glass, 'surface', SURFACE);
 export const placeProgram = (glass) => program(glass, 'place', PLACE);
 export const finishProgram = (glass) => program(glass, 'finish', FINISH);
+export const shrinkProgram = (glass) => program(glass, 'shrink', SHRINK);
 export const glowProgram = (glass) => program(glass, 'glow', GLOW);
 export const effectProgram = (glass, name) => program(glass, `effect ${name}`, F[name]);

@@ -316,7 +316,7 @@ export function foil(roll) {
 		const [x, y] = [lerp(-1.9, 1.9, u), lerp(-1.9, 1.9, v)];
 		return [x, y, (cloth ? draped(x, y) : creased(x, y)) * deep * (cloth ? 1.5 : 1)];
 	});
-	const body = cloth ? roll.pick(['smooth', 'matte', 'gloss']) : roll.pick(['chrome', 'metal', 'chrome', 'gloss']);
+	const body = cloth ? roll.pick(['smooth', 'matte', 'gloss']) : roll.pick(['foil', 'metal', 'foil', 'gloss']);
 	return { mesh: m, made: made(body), frame: { center: [0, 0, 0.15], radius: 1.1 } };
 }
 foil.look = (roll) => ({ yaw: roll.between(-0.07, 0.07), pitch: roll.between(-0.1, 0.05), roll: roll(), fov: roll.pick([20, 40]), zoom: roll.between(1, 1.7), depth: [1.3, 1.3] });

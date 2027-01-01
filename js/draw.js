@@ -5,7 +5,7 @@ import { Glass, Lost } from './gl.js';
 import { MODELS } from './models.js';
 import { spaceProgram, nookPrograms, lookAt, sunAt, drawSpace } from './space.js';
 import { styleProgram, lensProgram } from './styles.js';
-import { surfaceProgram, placeProgram, finishProgram, glowProgram, effectProgram, SURFACES } from './effects.js';
+import { surfaceProgram, placeProgram, finishProgram, glowProgram, shrinkProgram, effectProgram, SURFACES } from './effects.js';
 import { drawMarks } from './marks.js';
 import { dice, lerp } from './dice.js';
 import { toLinear } from './color.js';
@@ -126,8 +126,9 @@ export async function paint(glass, plan, px) {
 		const place = placeProgram(glass);
 		const finish = finishProgram(glass);
 		const glow = glowProgram(glass);
+		const shrink = shrinkProgram(glass);
 		const effects = plan.fx.map(([name]) => effectProgram(glass, name));
-		for (const p of [surface, place, finish, glow, ...effects]) await glass.wait(p);
+		for (const p of [surface, place, finish, glow, shrink, ...effects]) await glass.wait(p);
 		// Views are drawn larger and come out smooth.
 		const more = px < 640 ? 2 : px < 1100 ? 1.5 : px < 1700 ? 1.25 : 1;
 		const views = [];
@@ -203,6 +204,14 @@ export async function paint(glass, plan, px) {
 				values.uU = a;
 				glass.fill(next, effects[i], values);
 				glass.free(a, b);
+			} else if (name === 'sort') {
+				const k = 256 / Math.min(W, H);
+				const [w, h] = [Math.round(W * k), Math.round(H * k)];
+				const a = glass.page(w, h);
+				glass.fill(a, shrink, { uT: now, uSize: [w, h], uShort: 256 });
+				values.uU = a;
+				glass.fill(next, effects[i], values);
+				glass.free(a);
 			} else glass.fill(next, effects[i], values);
 			[now, next] = [next, now];
 		}

@@ -46,9 +46,6 @@ export class Glass {
 			e.preventDefault();
 			this.lost = true;
 		});
-		// Dark pictures need more than 256 steps between black and white on the way.
-		this.deep = gl.getExtension('EXT_color_buffer_float') ? gl.RGBA16F : gl.getExtension('EXT_color_buffer_half_float') ? gl.RGBA16F : gl.RGBA8;
-		gl.getExtension('OES_texture_float_linear');
 		this.parallel = gl.getExtension('KHR_parallel_shader_compile');
 		this.most = Math.min(gl.getParameter(gl.MAX_TEXTURE_SIZE), 8192);
 		this.programs = new Map();
@@ -125,8 +122,8 @@ export class Glass {
 	// --- Places to draw ------------------------------------------------------------------
 
 	// A page of `w` by `h`; give it back with `free`. `count` textures are drawn at once.
-	page(w, h, { count = 1, deep = false, depth = false } = {}) {
-		const kind = `${w} ${h} ${count} ${deep} ${depth}`;
+	page(w, h, { count = 1, depth = false } = {}) {
+		const kind = `${w} ${h} ${count} ${depth}`;
 		const have = this.spare.findIndex((p) => p.kind === kind);
 		if (have >= 0) return this.spare.splice(have, 1)[0];
 		const { gl } = this;
@@ -136,7 +133,7 @@ export class Glass {
 			const texture = gl.createTexture();
 			gl.activeTexture(gl.TEXTURE0);
 			gl.bindTexture(gl.TEXTURE_2D, texture);
-			gl.texStorage2D(gl.TEXTURE_2D, 1, deep ? this.deep : gl.RGBA8, w, h);
+			gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RGBA8, w, h);
 			const how = count > 1 ? gl.NEAREST : gl.LINEAR;
 			gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, how);
 			gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, how);
@@ -160,6 +157,11 @@ export class Glass {
 		for (const page of pages) if (page) this.spare.push(page);
 		// A few sizes are enough to keep.
 		while (this.spare.length > 14) this.drop(this.spare.shift());
+	}
+
+	// Gives back what large pictures took.
+	clear() {
+		while (this.spare.length) this.drop(this.spare.pop());
 	}
 
 	drop(page) {

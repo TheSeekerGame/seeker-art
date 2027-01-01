@@ -23,11 +23,20 @@ const kept = new Map();
 let filled = 0;
 
 function recall(key) {
+	if (glass?.gl.isContextLost()) forget();
 	const image = kept.get(key);
 	if (!image) return null;
 	kept.delete(key);
 	kept.set(key, image);
 	return image;
+}
+
+// Pictures live where the context did, and are lost with it.
+function forget() {
+	for (const image of kept.values()) image.close?.();
+	kept.clear();
+	filled = 0;
+	glass = null;
 }
 
 function keep(key, image) {
@@ -63,6 +72,7 @@ async function store(key, image) {
 		const c = typeof OffscreenCanvas === 'undefined' ? document.createElement('canvas') : new OffscreenCanvas(image.width, image.height);
 		[c.width, c.height] = [image.width, image.height];
 		c.getContext('2d').drawImage(image, 0, 0);
+		if (kept.get(key) !== image || glass?.gl.isContextLost()) return;
 		const blob = await blobOf(c, 'image/webp', 0.88);
 		const box = await shelf();
 		if (!box || !blob) return;
@@ -78,16 +88,19 @@ const blobOf = (c, type, quality) => (c.convertToBlob ? c.convertToBlob({ type, 
 // --- The glass --------------------------------------------------------------------------------------
 
 let glass = null;
+let had = false;
 let none = false;
 
 function glassNow() {
 	if (none) return null;
-	if (glass && !glass.lost && !glass.gl.isContextLost()) return glass;
+	if (glass && !glass.gl.isContextLost()) return glass;
+	if (glass) forget();
 	try {
-		return (glass = new Glass());
+		glass = new Glass();
+		had = true;
+		return glass;
 	} catch {
-		none = glass === null;
-		glass = null;
+		none = !had;
 		return null;
 	}
 }
@@ -109,18 +122,24 @@ async function settled({ gl }) {
 async function develop(art, px) {
 	for (let tries = 0; tries < 3; tries++) {
 		const g = glassNow();
-		if (!g) return null;
+		if (!g && none) return null;
+		if (!g) {
+			await wait(250 * (tries + 1));
+			continue;
+		}
 		try {
 			const canvas = await paint(g, planOf(art), Math.min(px, g.most));
 			const image = canvas.transferToImageBitmap ? canvas.transferToImageBitmap() : await createImageBitmap(canvas);
 			await settled(g);
+			if (g.gl.isContextLost()) throw new Lost('lost');
+			if (px > 1300) g.clear();
 			return image;
 		} catch (error) {
 			if (!(error instanceof Lost) && !g.gl.isContextLost()) {
 				console.warn('SEEKER ART', writeArt(art), error);
 				return null;
 			}
-			glass = null;
+			forget();
 			await wait(250 * (tries + 1));
 		}
 	}
@@ -130,7 +149,7 @@ async function develop(art, px) {
 const queue = [];
 let busy = false;
 
-// Runs `job` when everything asked for before it is done; the newest of a canvas counts.
+// Runs `job` when everything asked for before it is done.
 function enqueue(job) {
 	return new Promise((done) => {
 		queue.push({ job, done });
@@ -222,7 +241,9 @@ export async function drawArt(canvas, art, { width, height, dpr = Math.min(2, gl
 	const mine = () => turns.get(canvas) === turn;
 	// As large as it takes to fill the canvas.
 	const px = sizeFor(Math.max(h * Math.max(1, 1 / ratio), (w / ratio) * Math.max(1, 1 / ratio)) * (ratio < 1 ? ratio : 1));
-	const image = await imageOf(art, px, { save, wanted: save ? undefined : mine });
+	let image = await imageOf(art, px, { save, wanted: save ? undefined : mine });
+	// Another canvas asked for it, and then did not want it.
+	if (!image && mine() && canDraw()) image = await imageOf(art, px, { save });
 	if (!mine()) return false;
 	if (canvas.width !== w) canvas.width = w;
 	if (canvas.height !== h) canvas.height = h;
@@ -244,7 +265,9 @@ export async function drawArt(canvas, art, { width, height, dpr = Math.min(2, gl
 export async function pngOf(art, px = 3000) {
 	const ratio = FORMATS[art.format];
 	const short = Math.round(Math.min(px, 3000) / Math.max(ratio, 1 / ratio));
-	const image = await enqueue(() => develop(art, short));
+	// Smaller where a device has no room for it.
+	let image = null;
+	for (let size = short; !image && size > 200 && canDraw(); size = Math.round(size * 0.6)) image = await enqueue(() => develop(art, size));
 	const c = document.createElement('canvas');
 	[c.width, c.height] = image ? [image.width, image.height] : [Math.round(short * ratio), short];
 	const ctx = c.getContext('2d');

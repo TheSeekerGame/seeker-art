@@ -204,6 +204,8 @@ function refuses(a) {
 	if (a.scheme === 'dark' && is(style, 'fog studio copy') && isDark(PALETTES[palette])) return true;
 	if (model === 'craft' && style === 'night' && a.scheme === 'dark') return true;
 	if (is(style, 'studio') && is(model, 'trees mast cage plants') && a.scheme === 'quiet') return true;
+	if (is(style, 'night chalk points xray') && !isDark(PALETTES[palette])) return true;
+	if (a.face && style === 'night' && a.scheme === 'dark') return true;
 	// White things in pale fog are not there; white ones lose their form in three inks.
 	if (a.scheme === 'white' && style === 'fog' && lightness(PALETTES[palette][0]) > 0.5) return true;
 	if (a.manner === 'raster' && a.scheme === 'white') return true;
@@ -226,7 +228,7 @@ export function taste(roll, format) {
 	const manner = roll.weigh(face ? meet(often, FACE.manners) : often);
 	const m = MANNERS[manner];
 	const some = ([a, b]) => roll.between(a, b);
-	const a = { manner };
+	const a = { manner, face };
 	const models = face ? meet(m.models, FACE.models) : wide ? meet(m.models, BANNER.models) : m.models;
 	const layouts = face ? meet(m.layouts, FACE.layouts, 0.6) : wide ? meet(m.layouts, BANNER.layouts, 0.6) : m.layouts;
 	for (let i = 0; i < 24; i++) {
@@ -275,7 +277,7 @@ export function taste(roll, format) {
 	const s = roll.sign();
 	[a.side, a.high, a.front] = { side: [s * roll.between(0.6, 1), roll.between(0.1, 0.6), roll.between(0.15, 0.5)], behind: [s * roll.between(0.4, 1), roll.between(0.2, 0.7), -roll.between(0.1, 0.5)], above: [s * roll.between(0, 0.35), roll.between(0.75, 1), roll.between(0.1, 0.45)], front: [s * roll.between(0.1, 0.5), roll.between(0.3, 0.6), roll.between(0.7, 1)] }[light];
 	a.soft = roll.pick([0.002, 0.004, 0.008, 0.018]);
-	a.power = some(m.power) * (light === 'behind' && !m.styles.night ? 1.12 : 1);
+	a.power = some(m.power) * (face && m.styles.night ? 1.2 : 1) * (light === 'behind' && !m.styles.night ? 1.12 : 1);
 	a.fog = some(m.fog) * (face ? 0.5 : 1) * (lightness(ground[0]) > 0.7 ? 0.75 : 1);
 	a.open = some(m.open);
 	a.focus = roll.pick([0.25, 0.35, 0.45, 0.3]);
@@ -319,6 +321,11 @@ export function taste(roll, format) {
 		if (face && ['mosh', 'cells', 'melt', 'dew'].includes(next)) continue;
 		if (breaks[next] && broken() + breaks[next] > 1.7) continue;
 		if (next === 'scan' && ['window', 'disc', 'sheet'].includes(a.layout) && roll.chance(0.6)) continue;
+		// A little of the colors apart is a lens; a lot is a trick.
+		if (next === 'split' || next === 'misprint') {
+			add(next, roll.between(0.1, 0.5));
+			continue;
+		}
 		add(next, face ? roll.between(0.15, 0.5) : roll.between(0.2, 0.85));
 	}
 	// First what changes the picture, then what lies on it.
