@@ -34,19 +34,6 @@ const FACES = {
 		m.as(SECOND);
 		for (let j = 0; j <= rows; j++) m.with(() => m.at(0, -h / 2 + (j * h) / rows, unit * 0.04).box(w, unit * 0.14, unit * 0.14));
 	},
-	slats(m, roll, w, h, unit) {
-		const n = Math.round(h / (unit * roll.between(0.7, 1.15)));
-		const tilt = roll.between(0.15, 0.6) * roll.sign();
-		const split = roll.int(1, 3);
-		m.as(GLASS).with(() => m.at(0, 0, -unit * 0.1).box(w, h, 0.03));
-		for (let j = 0; j < n; j++) {
-			for (let k = 0; k < split; k++) {
-				m.as(BODY).with(() => m.at(-w / 2 + ((k + 0.5) * w) / split, -h / 2 + ((j + 0.5) * h) / n, unit * 0.12).turn('x', tilt).box(w / split - unit * 0.1, unit * 0.36, unit * 0.07, 0.008));
-			}
-			if (j % 2) continue;
-			for (let k = 0; k < w / unit; k++) if (roll.chance(0.3)) m.as(roll.chance(0.06) ? LAMP : DARK).with(() => m.at(-w / 2 + (k + 0.5) * unit, -h / 2 + ((j + 0.9) * h) / n, -unit * 0.06).box(unit * 0.5, unit * 0.3, 0.03));
-		}
-	},
 	cells(m, roll, w, h, unit) {
 		const [nx, ny] = [Math.max(2, Math.round(w / (unit * 1.25))), Math.max(3, Math.round(h / unit))];
 		const [cw, ch] = [w / nx, h / ny];
@@ -68,17 +55,13 @@ const FACES = {
 		const size = unit * roll.between(1.3, 1.9);
 		const [nx, ny] = [Math.max(1, Math.round(w / size)), Math.max(3, Math.round(h / size))];
 		const [cw, ch] = [w / nx, h / ny];
-		const round = roll.chance(0.55);
 		for (let i = 0; i < nx; i++) {
 			for (let j = 0; j < ny; j++) {
 				if (roll.chance(0.1)) continue;
 				const out = roll.pick([0, 0.15, 0.3, 0.45]) * unit;
 				m.as(roll.chance(0.04) ? ACCENT : roll.chance(0.3) ? SECOND : BODY).with(() => {
 					m.at(-w / 2 + (i + 0.5) * cw, -h / 2 + (j + 0.5) * ch, out).box(cw * 0.93, ch * 0.9, unit * 0.9, unit * 0.06);
-					if (round) {
-						m.as(DARK).with(() => m.at(0, 0, unit * 0.44).turn('x', Math.PI / 2).lathe([[size * 0.2, 0], [size * 0.27, 0], [size * 0.27, 0.05 * unit], [size * 0.24, 0.07 * unit], [size * 0.2, 0.03 * unit]], 24));
-						m.as(roll.chance(0.07) ? LAMP : GLASS).with(() => m.at(0, 0, unit * 0.455).turn('x', Math.PI / 2).cylinder(size * 0.21, 0.02, 24));
-					} else m.as(roll.chance(0.05) ? LAMP : GLASS).with(() => m.at(0, 0, unit * 0.45).box(cw * 0.6, ch * 0.32, 0.03));
+					m.as(roll.chance(0.05) ? LAMP : GLASS).with(() => m.at(0, 0, unit * 0.45).box(cw * 0.6, ch * 0.32, 0.03));
 				});
 			}
 		}
@@ -152,7 +135,7 @@ tower.look = (roll) => ({ yaw: roll.sign() * roll.between(0.02, 0.11), pitch: -r
 export function facade(roll) {
 	const m = new Mesh();
 	const unit = roll.between(0.16, 0.34);
-	FACES[roll.pick(['fins', 'slats', 'cells', 'pods', 'bands', 'cells', 'pods'])](m, roll, 4.4, 4.4, unit);
+	FACES[roll.pick(['fins', 'cells', 'pods', 'bands', 'cells', 'pods'])](m, roll, 4.4, 4.4, unit);
 	m.as(BODY).with(() => m.at(0, 0, -0.35).box(4.6, 4.6, 0.3));
 	return { mesh: m, made: made('concrete', { accent: 'paint' }), frame: { center: [0, 0, 0], radius: 1.15 } };
 }

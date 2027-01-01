@@ -96,7 +96,7 @@ export const LAYOUTS = {
 
 	// Two views and a cut between them.
 	split(roll, { w, h }) {
-		const a = roll.pick([1, -1, 0.45, -0.45, 2.2, -2.2, 0, 0.18]);
+		const a = roll.pick([0.3, -0.3, 0.12, -0.18, 3.4, -3.4, 0, 0]);
 		const b = roll.between(-0.16, 0.16);
 		const side = roll.sign();
 		return { shots: [{ w, h }, { w, h }], layers: [{ shot: 0, box: box(0, 0, w, h) }, { shot: 1, box: box(0, 0, w, h), shape: 4, line: [a, b, side], shadow: roll.pick([0, 0.6]) }], many: true };
@@ -127,20 +127,20 @@ export const LAYOUTS = {
 	// Heavy bars, the view beside them.
 	band(roll, { w, h, format }) {
 		const t = roll.pick([0.09, 0.15, 0.22, 0.3]);
-		const side = format === 'banner' ? roll.pick(['right', 'foot']) : roll.pick(['left', 'right', 'foot', 'top', 'foot', 'both']);
+		const side = format === 'banner' ? roll.pick(['right', 'foot']) : roll.pick(['left', 'right', 'foot', 'top', 'foot']);
 		const color = roll.pick(['ink', 'accent', 'ground', 'body', 'second', 'ink']);
 		const layers = [{ shot: 0, box: box(0, 0, w, h) }];
 		const thin = format === 'banner' ? t * 0.7 : t;
 		const put = (x, y, bw, bh) => layers.push({ flat: color, box: box(x, y, bw, bh) });
-		if (side === 'left' || side === 'both') put(0, 0, thin, h);
+		if (side === 'left') put(0, 0, thin, h);
 		if (side === 'right') put(w - thin, 0, thin, h);
-		if (side === 'foot' || side === 'both') put(0, 0, w, thin * 0.8);
+		if (side === 'foot') put(0, 0, w, thin * 0.8);
 		if (side === 'top') put(0, h - thin * 0.8, w, thin * 0.8);
 		if (roll.chance(0.45)) {
 			const s = thin * roll.between(0.3, 0.8);
 			layers.push({ flat: color === 'accent' ? 'ink' : 'accent', box: side === 'foot' || side === 'top' ? box(w * roll.pick([0.06, 0.7, 0.86]), side === 'foot' ? thin * 0.8 - s * 0.5 : h - thin * 0.8 - s * 0.5, s, s) : box(side === 'right' ? w - thin - s * 0.5 : thin - s * 0.5, h * roll.pick([0.08, 0.72, 0.86]), s, s) });
 		}
-		const free = side === 'left' || side === 'both' ? [0, 0, thin / w, 1] : side === 'right' ? [1 - thin / w, 0, thin / w, 1] : side === 'foot' ? [0, 1 - thin * 0.8, 1, thin * 0.8] : [0, 0, 1, thin * 0.8];
+		const free = side === 'left' ? [0, 0, thin / w, 1] : side === 'right' ? [1 - thin / w, 0, thin / w, 1] : side === 'foot' ? [0, 1 - thin * 0.8, 1, thin * 0.8] : [0, 0, 1, thin * 0.8];
 		return { shots: [{ w, h }], layers, bar: { color, free, thin } };
 	},
 

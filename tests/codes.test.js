@@ -60,11 +60,11 @@ test('the same seed is the same art, and its plan too', () => {
 
 test('what is not a code is null', () => {
 	const good = writeArt(grow('cover', 'abc123def'));
-	for (const bad of [null, undefined, 7, {}, [], '', 'a1', 'a1.', 'a2.cabc', 'a1.xabc', 'a1.cABC', `${good}.`, `${good}..`, `${good}.zz1`, `${good}.mo`, `${good}.mozz`, `${good}.mo1.mo2`, `${good}.fx00`, `${good}.fx1`, `${good}.fx1515`, `${good}.acgggggg`, `${good}.ac12345`, `${good} `, ` ${good}`, `${good}\n`, `${good}.ms`, `${good}.msABCD`, `${good}.cyzz`, '<script>', 'a1.c' + 'a'.repeat(500), `${good}.__proto__`]) assert.equal(readArt(bad), null, String(bad));
+	for (const bad of [null, undefined, 7, {}, [], '', 'a1', 'a1.cabc', 'a2.', 'a2.xabc', 'a2.cABC', `${good}.`, `${good}..`, `${good}.zz1`, `${good}.mo`, `${good}.mozz`, `${good}.mo1.mo2`, `${good}.fx00`, `${good}.fx1`, `${good}.fx1515`, `${good}.acgggggg`, `${good}.ac12345`, `${good} `, ` ${good}`, `${good}\n`, `${good}.ms`, `${good}.msABCD`, `${good}.cyzz`, '<script>', 'a2.c' + 'a'.repeat(500), `${good}.__proto__`]) assert.equal(readArt(bad), null, String(bad));
 	const roll = dice('noise');
 	const letters = 'abcfxz0159.-_A<% ';
 	for (let i = 0; i < 5000; i++) {
-		const text = 'a1.c' + Array.from({ length: roll.int(0, 40) }, () => roll.pick([...letters])).join('');
+		const text = 'a2.c' + Array.from({ length: roll.int(0, 40) }, () => roll.pick([...letters])).join('');
 		const art = readArt(text);
 		if (art) assert.deepEqual(readArt(writeArt(art)), art);
 	}
@@ -114,5 +114,5 @@ test('most pictures have no signs', () => {
 		const a = grow('cover', `m${i}`);
 		if (a.mark !== 'none' || a.trim !== 'none') n++;
 	}
-	assert.ok(n > 800 && n < 1160, `${n / 40} %`);
+	assert.ok(n > 400 && n < 640, `${n / 40} %`);
 });

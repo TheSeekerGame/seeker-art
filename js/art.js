@@ -14,7 +14,7 @@ import { PALETTES, PALETTE_NAMES, isDark, lightness } from './color.js';
 import { MARKS, TRIMS } from './marks.js';
 import { taste } from './taste.js';
 
-const VERSION = 'a1.';
+const VERSION = 'a2.';
 export const FORMATS = { cover: 1, face: 1, banner: 1480 / 300 };
 const FORMAT_LETTER = { cover: 'c', face: 'f', banner: 'b' };
 export const STYLE_NAMES = Object.keys(STYLES);
@@ -152,7 +152,7 @@ export function writeArt(art) {
 // Codes come from strangers: anything that is not one is null.
 export function readArt(code) {
 	if (typeof code !== 'string' || code.length > 400) return null;
-	const m = /^a1\.([cfb])([a-z0-9]{1,12})((?:\.[a-z0-9]{2}[a-z0-9-]{1,16})*)$/.exec(code);
+	const m = /^a2\.([cfb])([a-z0-9]{1,12})((?:\.[a-z0-9]{2}[a-z0-9-]{1,16})*)$/.exec(code);
 	if (!m) return null;
 	const format = Object.keys(FORMAT_LETTER).find((f) => FORMAT_LETTER[f] === m[1]);
 	const art = grow(format, m[2]);
@@ -194,7 +194,7 @@ export function randomArt({ format = 'cover' } = {}) {
 
 // How much goes on in a picture, 0 to 1.
 const BUSY = { full: 0.1, window: 0, disc: 0, figure: 0.2, twin: 0.3, echo: 0.5, band: 0.3, lens: 0.5, split: 0.6, slices: 0.7, sheet: 0.8, collage: 1 };
-const CALM = { peaks: -0.3, trees: -0.3, veils: -0.35, swarm: -0.2, rocks: -0.25, plants: -0.2, liquid: -0.1, head: -0.1, shards: 0.3, cables: 0.25, hoses: 0.15, totem: 0.2, speakers: 0.2, blades: 0.2, facade: 0.15 };
+const CALM = { peaks: -0.25, trees: -0.25, sea: -0.35, moon: -0.35, ice: -0.25, lamps: -0.2, slabs: -0.3, plume: -0.1, canyon: -0.2, rocks: -0.2, liquid: -0.1, silos: -0.15, bridge: -0.1, fracture: 0.3, cables: 0.25, works: 0.25, scaffold: 0.2, needles: 0.2, basalt: 0.1, strands: 0.1, mass: 0.1, facade: 0.15 };
 function unrest(art) {
 	const fx = art.effects.reduce((s, [n, a]) => s + ({ sort: 0.35, mosh: 0.45, scan: 0.25, cells: 0.25, negative: 0.2, split: 0.12, bloom: -0.05, tilt: -0.12 }[n] || 0.03) * (0.5 + a), 0);
 	return clamp(0.32 + 0.4 * BUSY[art.layout] + (CALM[art.model] || 0) + fx - art.fog * 0.2 + (art.contrast - 1.2) * 0.2);

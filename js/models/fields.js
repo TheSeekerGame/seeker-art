@@ -1,5 +1,5 @@
-// Models that are not triangles but a rule for how far away they are: liquids, marbled
-// ink, heads. Each is a shader that finds the surface and hands it to note() in space.js.
+// Models that are not triangles but a rule for how far away they are: liquids, smoke,
+// tar, carved forms, what is eaten through. Each is a shader that finds the surface and hands it to note() in space.js.
 
 import { made } from './built.js';
 
@@ -37,12 +37,11 @@ export function liquid(roll, { face = false } = {}) {
 	return {
 		name: 'liquid',
 		made: made(roll.pick(['chrome', 'chrome', 'gloss', 'smooth'])),
-		values: { uBlob: blobs, uRing: [roll.between(0.5, 0.95), roll.chance(0.45) ? roll.between(0.035, 0.11) : 0, roll.between(0.3, 1.4), roll() * 3], uMelt: roll.between(0.2, 0.5), uRipple: roll.pick([0, 0, 0.012, 0.03]) },
-		shader: `uniform vec4 uBlob[8]; uniform vec4 uRing; uniform float uMelt,uRipple; ${join}
+		values: { uBlob: blobs, uMelt: roll.between(0.2, 0.5), uRipple: roll.pick([0, 0, 0.012, 0.03]) },
+		shader: `uniform vec4 uBlob[8]; uniform float uMelt,uRipple; ${join}
 #define HOLD 1.7
 #define STEP .85
 float far(vec3 p){ float d=9.; for(int i=0;i<8;i++) if(uBlob[i].w>.02) d=both(d,length(p-uBlob[i].xyz)-uBlob[i].w,uMelt);
-	if(uRing.y>0.){ vec3 q=p; float c=cos(uRing.z),s=sin(uRing.z); q.yz=mat2(c,-s,s,c)*q.yz; d=both(d,length(vec2(length(q.xz)-uRing.x,q.y))-uRing.y*(1.+.5*sin(atan(q.z,q.x)*2.+uRing.w)),uMelt*.5); }
 	return d+uRipple*sin(p.x*9.+uSeed)*sin(p.y*11.)*sin(p.z*10.); }
 vec2 stuff(vec3 p){ return vec2(0.,.1); }
 ${march(84)}`,
@@ -50,74 +49,118 @@ ${march(84)}`,
 }
 liquid.look = (roll, format) => ({ yaw: roll(), pitch: roll.between(-0.07, 0.1), fov: roll.pick([18, 32]), zoom: format === 'face' ? 1.15 : roll.between(0.7, 1.35), x: format === 'face' ? 0 : roll.between(-0.2, 0.2), y: roll.between(-0.12, 0.12) });
 
-// Ink stirred in water, with a relief of its own.
-export function marble(roll) {
+// A block something has been at for a long time.
+export function eaten(roll, { face = false } = {}) {
+	const ball = roll.chance(0.3);
 	return {
-		name: 'marble',
-		made: made(roll.pick(['gloss', 'smooth', 'chrome', 'gloss'])),
-		values: { uFlow: [roll.between(0.45, 1.1), roll.between(0.7, 1.7), roll.between(2, 6), roll.between(0.4, 1.3)], uBulge: roll.between(0.035, 0.09), uHole: [roll.between(-0.5, 0.5), roll.between(-0.5, 0.5), roll.chance(0.5) ? roll.between(0.15, 0.4) : 0] },
-		shader: `uniform vec4 uFlow; uniform float uBulge; uniform vec3 uHole;
-float stir(vec2 p,out float band){ vec2 h=p-uHole.xy; float r=length(h); if(uHole.z>0.) p=uHole.xy+h*(1.+uHole.z*.6/(r*r+.06));
-	vec2 q=vec2(fbm(p*uFlow.x+uSeed,4),fbm(p*uFlow.x+uSeed+5.2,4)); vec2 w=vec2(fbm(p*uFlow.x+q*uFlow.y*2.+1.7,4),fbm(p*uFlow.x+q*uFlow.y*2.+9.2,4));
-	float v=fbm(p*uFlow.x+w*uFlow.y*2.,4); band=v*uFlow.z*2.+w.x*uFlow.w*2.; float f=abs(fract(band)-.5)*2.; float s=f*f*(3.-2.*f); if(uHole.z>0.) s*=smoothstep(uHole.z*.5,uHole.z*.9,r); return s*.75+v*.9; }
-void main(){ vec3 d=rayAt(uv); float t=-uEye.z/d.z; if(t<0.){ nothing(); return; } vec3 p=uEye+d*t; float b,c; float h=stir(p.xy,b); float e=.004; 
-	vec2 g=vec2(stir(p.xy+vec2(e,0.),c)-h,stir(p.xy+vec2(0.,e),c)-h)/e; vec3 n=normalize(vec3(-g*uBulge,1.)); p.z=h*uBulge*1.2; float m=mod(floor(b),5.)==2.?2.:mod(floor(b),2.)==1.?1.:0.; 
-	float s=1.; for(int i=1;i<9;i++){ float k=float(i)*.022; float u=stir(p.xy+uL.xy*k,c)*uBulge*1.2; s=min(s,1.-smoothstep(0.,.02,u-p.z-uL.z*k*.55)); }
-	note(p,n,m,fract(floor(b)*.37),s,.5,0.); }`,
-	};
-}
-marble.look = (roll) => ({ yaw: roll.between(-0.06, 0.06), pitch: roll.between(-0.07, 0.02), roll: roll(), fov: 30, zoom: roll.between(0.8, 1.6), depth: [1, 1] });
-
-// A head, cast or carved; or what is left of one.
-export function head(roll) {
-	const skull = roll.chance(0.4);
-	return {
-		name: 'head',
-		made: made(roll.pick(['smooth', 'matte', 'stone', 'gloss', 'metal']), { second: 'smooth', accent: 'gloss' }),
-		values: {
-			uSkull: skull ? 1 : 0,
-			uForm: [roll.between(0.94, 1.08), roll.between(0.94, 1.06), roll.between(0.9, 1.15), roll.between(0.8, 1.2)],
-			// Cut into slices that slid, or with a part of it gone.
-			uSlice: [roll.chance(0.34) ? roll.between(3, 11) : 0, roll.between(0.05, 0.2), roll() * 9, roll.pick([0, 0, 1])],
-			uGone: [roll.chance(0.25) ? 1 : 0, roll.between(-0.5, 0.5), roll.between(-0.2, 0.7), roll.between(0.3, 0.7)],
-			uBand: roll.pick([0, 0, 0, 1, 2]),
-		},
-		shader: `uniform float uSkull,uBand; uniform vec4 uForm,uSlice,uGone; ${join}
+		name: 'eaten',
+		made: made(roll.pick(['concrete', 'stone', 'smooth', 'metal', 'gloss']), { second: roll.pick(['gloss', 'stone', 'matte']) }),
+		values: { uBlock: face ? [0.72, 0.72, 0.72, 0] : ball ? [0.95, 0, 0, 1] : [roll.between(0.5, 0.95), roll.between(0.6, 1), roll.between(0.4, 0.8), 0], uBite: [roll.between(1.1, 2.6), roll.between(0.42, 0.56), roll.between(-0.6, 0.6), roll.between(-0.7, 0.7)], uTurn3: [roll() * 1.5, roll.between(-0.3, 0.3)], uGlow: roll.chance(0.3) ? roll.between(0.12, 0.26) : 0 },
+		shader: `uniform vec4 uBlock,uBite; uniform vec2 uTurn3; uniform float uGlow; ${join}
 #define HOLD 1.55
-#define STEP .8
-float face(vec3 p){ vec3 q=vec3(abs(p.x),p.yz); p.x*=1./uForm.x; q.x*=1./uForm.x;
-	float d=ball(p,vec3(0.,.3,-.1),vec3(.5,.52,.6)); // skull
-	d=both(d,ball(p,vec3(0.,-.02,.16),vec3(.4,.55,.38)),.18);
-	d=both(d,ball(p,vec3(0.,-.42,.26),vec3(.21,.17,.22)),.22); // chin
-	d=both(d,stick(q,vec3(.3,-.3,.02),vec3(.08,-.5,.36),.11,.1),.16); // jaw
-	d=both(d,ball(q,vec3(.25,-.02,.34),vec3(.13,.1,.12)),.14); // cheekbones
-	d=both(d,stick(q,vec3(.05,.235,.515),vec3(.25,.215,.42),.05,.045),.1); // brow
-	d=less(d,ball(q,vec3(.175,.1,.56),vec3(.13,.085,.13)),.09); // sockets
-	d=both(d,ball(q,vec3(.17,.095,.4),vec3(.088,.075,.085)),.03); // eyes
-	d=less(d,(abs(q.y-.088-.1*(q.x-.17)*(q.x-.17))+max(0.,abs(q.x-.17)-.075)*.9+max(0.,.42-q.z)-.006),.02);
-	d=both(d,stick(p,vec3(0.,.17,.53),vec3(0.,-.06,.63*uForm.w*.5+.34),.038,.06),.07); // nose
-	d=both(d,ball(q,vec3(.055,-.075,.56),vec3(.05,.04,.055)),.05);
-	d=less(d,ball(q,vec3(.035,-.115,.585),vec3(.022,.018,.03)),.02);
-	d=both(d,ball(p,vec3(0.,-.215,.5),vec3(.125,.035,.07)),.045); d=both(d,ball(p,vec3(0.,-.275,.49),vec3(.1,.04,.07)),.045); // lips
-	d=less(d,(length(vec2(p.y+.243-.25*p.x*p.x,max(0.,.5-p.z)))+max(0.,abs(p.x)-.12)-.008),.025);
-	float ear=ball(q,vec3(.47,.05,-.08),vec3(.045,.15,.1)); ear=less(ear,ball(q,vec3(.52,.06,-.055),vec3(.035,.09,.055)),.03); d=both(d,ear,.05);
-	d=both(d,stick(p,vec3(0.,-.35,-.08),vec3(0.,-.95,-.16),.24,.26),.13); d=both(d,ball(q,vec3(.34,-1.2,-.18),vec3(.56,.26,.34)),.2); // neck, shoulders
-	return d; }
-float bone(vec3 p){ vec3 q=vec3(abs(p.x),p.yz); p.x*=1./uForm.x; q.x*=1./uForm.x;
-	float d=ball(p,vec3(0.,.32,-.1),vec3(.5,.49,.6)); d=both(d,ball(p,vec3(0.,.1,.18),vec3(.37,.38,.34)),.12);
-	d=both(d,stick(q,vec3(.06,.24,.5),vec3(.3,.22,.38),.05,.055),.07); d=both(d,stick(q,vec3(.24,-.06,.42),vec3(.43,-.02,.08),.055,.035),.06); // brow, cheekbones
-	d=less(d,ball(q,vec3(.19,.085,.48),vec3(.125,.115,.2)),.05); d=less(d,ball(vec3(q.x-.02*(p.y+.1),p.yz),vec3(.032,-.07,.52),vec3(.045,.095,.14)),.03); // sockets, nose
-	d=less(d,ball(q,vec3(.46,-.05,.25),vec3(.1,.16,.2)),.1);
-	d=both(d,ball(p,vec3(0.,-.24,.3),vec3(.19,.15,.2)),.07); // upper jaw
-	float jaw=stick(q,vec3(.325,-.08,.03),vec3(.25,-.47,.1),.032,.05); jaw=both(jaw,stick(q,vec3(.27,-.48,.1),vec3(.07,-.56,.4),.065,.08),.06); jaw=both(jaw,ball(p,vec3(0.,-.45,.36),vec3(.17,.09,.12)),.06); d=both(d,jaw,.05); d=both(d,ball(q,vec3(.3,.02,.0),vec3(.17,.2,.26)),.12);
-	float a=atan(p.x,p.z-.2); float w=abs(fract(a*5.2)-.5); float r=length(vec2(p.x*1.05,p.z-.2)); float teeth=max(abs(r-.275)-.035*(1.-w*w*1.6),max(abs(p.y+.35)-.1,.12-p.z)); teeth=max(teeth,-(abs(p.y+.345)-.006)); teeth=max(teeth,.014-abs(w-.5)*.28); d=min(d,teeth*.7); return d; }
-vec3 slid(vec3 p,out float k){ k=0.; if(uSlice.x>0.){ float a=uSlice.w>.5?p.y*.86+p.x*.5:p.y; k=floor(a*uSlice.x+uSlice.z); float r=rnd(ivec2(int(k),7))-.5; p.x-=r*uSlice.y*2.; p.z-=(rnd(ivec2(int(k),9))-.5)*uSlice.y; } return p; }
-float far(vec3 p){ float k; vec3 q=slid(p,k); q.y=q.y/uForm.y+.18; float d=uSkull>.5?bone(q):face(q);
-	if(uSlice.x>0.){ float a=uSlice.w>.5?p.y*.86+p.x*.5:p.y; float g=(.5-abs(fract(a*uSlice.x+uSlice.z)-.5))/uSlice.x; d=max(d*.8,.006-g); }
-	if(uGone.x>.5){ vec3 c=q-vec3(uGone.y,uGone.z,.3); float n=fbm(c*3.+uSeed,3)*.35; d=max(d,uGone.w-.1-length(c)+n); d=min(d,max(length(c)-.06,0.)+.02); }
-	return d; }
-vec2 stuff(vec3 p){ float k; vec3 q=slid(p,k); q.y=q.y/uForm.y+.18; if(uGone.x>.5&&length(q-vec3(uGone.y,uGone.z,.3))<.12) return vec2(6.,.9); if(uBand>1.5&&q.y>.03&&q.y<.17&&q.z>0.) return vec2(2.,.7); if(uBand>.5&&uBand<1.5&&q.x>0.) return vec2(1.,.4); if(uSlice.x>0.&&mod(k,4.)==1.) return vec2(1.,.3); return vec2(0.,.1); }
-${march(96, 0.0015)}`,
+#define STEP .55
+vec3 set(vec3 p){ float c=cos(uTurn3.x),s=sin(uTurn3.x); p.xz=mat2(c,-s,s,c)*p.xz; c=cos(uTurn3.y); s=sin(uTurn3.y); p.xy=mat2(c,-s,s,c)*p.xy; return p; }
+float bite(vec3 p){ float n=fbm(p*uBite.x+uSeed,4); return (uBite.y+.26*dot(p,vec3(uBite.z,uBite.w,.35))-n)/uBite.x*1.25; }
+float whole(vec3 p){ if(uBlock.w>.5) return length(p)-uBlock.x; vec3 b=abs(p)-uBlock.xyz; return length(max(b,0.))+min(max(b.x,max(b.y,b.z)),0.)-.012; }
+float far(vec3 p){ p=set(p); float d=less(whole(p),-bite(p),.03); return uGlow>0.?min(d,length(p)-uGlow):d; }
+vec2 stuff(vec3 p){ p=set(p); if(uGlow>0.&&length(p)-uGlow<.01) return vec2(6.,.9); return whole(p)<-.02?vec2(1.,.3):vec2(0.,.1); }
+${march(110, 0.002)}`,
 	};
 }
-head.look = (roll, format) => ({ yaw: format === 'face' ? roll.pick([0, 0, roll.between(-0.09, 0.09)]) : roll.pick([0, 0.25, -0.25, roll.between(-0.14, 0.14), roll.between(-0.14, 0.14)]), pitch: roll.between(-0.06, 0.05), roll: roll.chance(0.25) ? roll.between(-0.08, 0.08) : 0, fov: roll.pick([14, 26]), zoom: format === 'face' ? roll.between(1.2, 1.5) : roll.between(0.8, 1.9), x: format === 'face' ? 0 : roll.between(-0.2, 0.2), y: format === 'face' ? -0.02 : roll.between(-0.12, 0.08) });
+eaten.look = (roll, format) => ({ yaw: roll.between(-0.1, 0.1), pitch: roll.between(-0.04, 0.09), fov: roll.pick([18, 32]), zoom: format === 'face' ? 1.1 : roll.between(0.75, 1.6), x: format === 'face' ? 0 : roll.between(-0.2, 0.2), y: roll.between(-0.1, 0.1) });
+
+// Smoke that stands still.
+export function plume(roll, { face = false } = {}) {
+	const n = 7;
+	const lean = roll.between(-0.5, 0.5);
+	const kind = face ? 'ball' : roll.pick(['column', 'column', 'ball', 'bank']);
+	return {
+		name: 'plume',
+		made: made(roll.pick(['matte', 'matte', 'earth'])),
+		values: { uPuff: Array.from({ length: n }, (_, i) => {
+			const t = i / (n - 1);
+			if (kind === 'column') return [lean * t * t + roll.between(-0.1, 0.1), t * 2 - 1.1, roll.between(-0.1, 0.1), 0.16 + 0.42 * t ** 1.2 * roll.between(0.8, 1.15)];
+			if (kind === 'bank') return [(t - 0.5) * 2.6, roll.between(-0.3, 0.1), roll.between(-0.3, 0.3), roll.between(0.3, 0.55)];
+			return [roll.between(-0.4, 0.4), roll.between(-0.35, 0.4), roll.between(-0.3, 0.3), roll.between(0.3, 0.55)];
+		}), uRough: [roll.between(0.38, 0.52), roll.between(2.6, 4), 0, 0] },
+		shader: `uniform vec4 uPuff[7]; uniform vec4 uRough; ${join}
+#define HOLD 1.75
+#define STEP .6
+float far(vec3 p){ float d=9.; for(int i=0;i<7;i++) d=both(d,length(p-uPuff[i].xyz)-uPuff[i].w,.22); if(d>.45) return d-.25; float n=0.,a=.5; vec3 q=p*uRough.y+uSeed; for(int i=0;i<5;i++){ n+=a*abs(noise(q)*2.-1.); q=q*2.04+3.1; a*=.5; } return d-uRough.x*(n-.42); }
+vec2 stuff(vec3 p){ return vec2(0.,.1); }
+${march(90, 0.004)}`,
+	};
+}
+plume.look = (roll, format) => ({ yaw: roll(), pitch: roll.between(-0.03, 0.05), fov: roll.pick([20, 36]), zoom: format === 'face' ? 1.2 : roll.between(0.8, 1.5), x: format === 'face' ? 0 : roll.between(-0.2, 0.2), y: roll.between(-0.12, 0.08) });
+
+// Something thick, on its way down.
+export function tar(roll) {
+	return {
+		name: 'tar',
+		made: made(roll.pick(['gloss', 'chrome', 'gloss', 'smooth'])),
+		values: { uRun: Array.from({ length: 9 }, (_, i) => [(i - 4) * 0.34 + roll.between(-0.12, 0.12), roll.between(-1.15, 0.75), roll.between(-0.45, 0.35), roll.between(0.022, 0.062)]), uMelt: roll.between(0.1, 0.24), uPool: roll.chance(0.5) ? -1.15 : -9 },
+		shader: `uniform vec4 uRun[9]; uniform float uMelt,uPool; ${join}
+#define HOLD 2.3
+#define STEP .8
+float far(vec3 p){ float w=.05*sin(p.x*3.1+uSeed)+.05*sin(p.z*4.3+p.x*1.7); float d=max(abs(p.y-1.1-w)-.13,length(p.xz)-2.2); d=max(d,-3.);
+	for(int i=0;i<9;i++){ vec4 r=uRun[i]; vec3 q=p; q.x+=.03*sin(p.y*3.+float(i)); d=both(d,stick(q,vec3(r.x,1.2,r.z),vec3(r.x,r.y,r.z),r.w*1.15,r.w*.5),uMelt); d=both(d,ball(q,vec3(r.x,r.y-.03,r.z),vec3(r.w*1.35,r.w*1.9,r.w*1.35)),.06); }
+	if(uPool>-5.) d=both(d,max(p.y-uPool-.012*sin(length(p.xz)*14.),length(p.xz)-2.2),uMelt); return d; }
+vec2 stuff(vec3 p){ return vec2(0.,.1); }
+${march(90, 0.0015)}`,
+	};
+}
+tar.look = (roll) => ({ yaw: roll.between(-0.08, 0.08), pitch: roll.between(-0.03, 0.03), fov: roll.pick([24, 38]), zoom: roll.between(1.15, 1.6), x: roll.between(-0.25, 0.25), y: roll.between(-0.1, 0.15) });
+
+// A block with rooms cut into it.
+export function hollow(roll, { face = false } = {}) {
+	const s = roll.between(0.34, 0.62);
+	return {
+		name: 'hollow',
+		made: made(roll.pick(['concrete', 'concrete', 'stone', 'metal', 'matte']), { second: roll.pick(['matte', 'gloss', 'smooth']) }),
+		values: { uBlock: face ? [0.78, 0.78, 0.78, 0] : [roll.between(0.5, 1), roll.between(0.6, 1.1), roll.between(0.45, 0.8), 0], uCell: [s, roll.between(0.25, 0.6), roll.between(0.3, 0.75), roll() * 50], uTurn3: [roll() * 1.5, roll.pick([0, 0, 0.2, -0.3])], uLit: roll.chance(0.45) ? 1 : 0 },
+		shader: `uniform vec4 uBlock,uCell; uniform vec2 uTurn3; uniform float uLit; ${join}
+#define HOLD 1.75
+#define STEP .7
+float of(vec3 i,float k){ return rnd(ivec2(int(i.x*7.+i.z*31.+k*13.+uCell.w)+400,int(i.y*11.+i.z*5.+k*3.)+400)); }
+vec3 set(vec3 p){ float c=cos(uTurn3.x),s=sin(uTurn3.x); p.xz=mat2(c,-s,s,c)*p.xz; c=cos(uTurn3.y); s=sin(uTurn3.y); p.xy=mat2(c,-s,s,c)*p.xy; return p; }
+float hull(vec3 p){ vec3 b=abs(p)-uBlock.xyz; return length(max(b,0.))+min(max(b.x,max(b.y,b.z)),0.)-.006; }
+float room(vec3 p){ vec3 q=p/uCell.x+.5, i=floor(q), f=(fract(q)-.5)*uCell.x; if(of(i,0.)<uCell.y) return uCell.x*.2; float a=of(i,1.); vec3 r=uCell.x*vec3(.2+.27*of(i,2.),.2+.27*of(i,3.),.2+.27*of(i,4.)); if(a<.34) r.x=uCell.x; else if(a<.67) r.z=uCell.x; else if(a<.8) r.y=uCell.x; vec3 b=abs(f)-r; return max(b.x,max(b.y,b.z)); }
+float far(vec3 p){ p=set(p); return max(hull(p),-room(p)); }
+vec2 stuff(vec3 p){ p=set(p); if(hull(p)>-.012) return vec2(0.,.1); vec3 i=floor(p/uCell.x+.5); if(uLit>.5&&of(i,5.)>.9&&length(p)<length(uBlock.xyz)*.62) return vec2(6.,.8); return vec2(1.,.3); }
+${march(130, 0.0012)}`,
+	};
+}
+hollow.look = (roll, format) => ({ yaw: roll.between(-0.1, 0.1), pitch: roll.between(-0.03, 0.1), fov: roll.pick([18, 32]), zoom: format === 'face' ? 1.05 : roll.between(0.75, 1.8), x: format === 'face' ? 0 : roll.between(-0.2, 0.2), y: roll.between(-0.1, 0.1) });
+
+// Plain volumes, put together and cut out of each other.
+export function form(roll, { face = false } = {}) {
+	const n = 5;
+	const kinds = roll.pick([[0, 0, 2, 0, 0], [0, 2, 0, 1, 2], [1, 2, 0, 0, 2], [2, 0, 0, 1, 0], [0, 0, 0, 2, 2]]);
+	const turns = roll.pick([0, 0, 0.785, 0.3]);
+	const at = Array.from({ length: n }, (_, i) => {
+		const first = i === 0;
+		const q = first ? 0 : 0.55;
+		return [roll.between(-q, q), roll.between(-q, q), roll.between(-q, q) * 0.9, kinds[i]];
+	});
+	const size = Array.from({ length: n }, (_, i) => {
+		const k = i === 0 ? 1 : 0.72;
+		return [roll.between(0.42, 0.75) * k, roll.between(0.42, 0.8) * k, roll.between(0.34, 0.68) * k, i === 0 ? 1 : i === 1 ? 1 : i === 4 && roll.chance(0.5) ? 1 : -1];
+	});
+	return {
+		name: 'form',
+		made: made(roll.pick(['concrete', 'concrete', 'stone', 'metal', 'gloss', 'matte']), { second: roll.pick(['gloss', 'matte', 'metal']) }),
+		values: { uAt: at, uBig: size, uTurn4: [turns, roll.pick([0, 0, 0.785]), face ? 0 : roll.between(-0.1, 0.1), 0], uCourse: roll.chance(0.4) ? roll.between(5, 16) : 0 },
+		shader: `uniform vec4 uAt[5],uBig[5],uTurn4; uniform float uCourse; ${join}
+#define HOLD 1.7
+#define STEP .85
+vec3 spin(vec3 p,float a){ float c=cos(a),s=sin(a); p.xy=mat2(c,-s,s,c)*p.xy; return p; }
+float solid(vec3 p,int i){ vec3 q=p-uAt[i].xyz; if(i==2) q=spin(q,uTurn4.x); if(i==3) q.zy=spin(q.zyx,uTurn4.y).xy; vec3 b=uBig[i].xyz; float k=uAt[i].w;
+	if(k<.5){ vec3 e=abs(q)-b; return length(max(e,0.))+min(max(e.x,max(e.y,e.z)),0.)-.008; }
+	if(k<1.5) return length(q)-b.x*1.05;
+	float r=length(i%2==0?q.xy:q.yz)-b.x*.85; float h=abs(i%2==0?q.z:q.x)-b.y*1.25; return length(max(vec2(r,h),0.))+min(max(r,h),0.)-.008; }
+float far(vec3 p){ p=spin(p,uTurn4.z); float d=min(solid(p,0),solid(p,1)); for(int i=2;i<5;i++) d=uBig[i].w>0.?min(d,solid(p,i)):max(d,-solid(p,i)); if(uCourse>0.) d+=.006*smoothstep(.06,.0,abs(fract(p.y*uCourse*.5)-.5)); return d; }
+vec2 stuff(vec3 p){ p=spin(p,uTurn4.z); for(int i=2;i<5;i++) if(uBig[i].w<0.&&abs(solid(p,i))<.012) return vec2(1.,.3); return abs(solid(p,1))<.006?vec2(i_odd,.6):vec2(0.,.1); }
+${march(110, 0.0012)}`.replace('vec2(i_odd,.6)', roll.chance(0.3) ? 'vec2(2.,.6)' : 'vec2(0.,.6)'),
+	};
+}
+form.look = (roll, format) => ({ yaw: roll(), pitch: roll.between(-0.02, 0.1), fov: roll.pick([16, 30]), zoom: format === 'face' ? 1.15 : roll.between(0.75, 1.6), x: format === 'face' ? 0 : roll.between(-0.2, 0.2), y: roll.between(-0.1, 0.1) });

@@ -8,7 +8,7 @@ import { dice } from './dice.js';
 
 // The shorter side, in steps, so that near sizes share one drawing.
 const SIZES = [256, 448, 640, 896, 1280, 1792, 2400, 3000];
-const STORE = 'seeker-art-1';
+const STORE = 'seeker-art-2';
 const phone = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
 // How many pixels stay in memory, and how many pictures on the disk.
 const ROOM = phone ? 10e6 : 26e6;

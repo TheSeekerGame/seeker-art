@@ -4,11 +4,11 @@ Covers, pictures, and banners for music.
 
 **https://theseekergame.github.io/seeker-art/**
 
-One button makes another picture. A picture is a link: `?a=a1.ck3v9q2xmz` is all there is of it, and it looks the same for everyone who opens it.
+One button makes another picture. A picture is a link: `?a=a2.ck3v9q2xmz` is all there is of it, and it looks the same for everyone who opens it.
 
 ## How it works
 
-- Everything begins as a place in 3D: towers, stairs, hoses, engines, rocks, trees, heads, glass, liquid, and more. They are written as code. There are no image files, models, or textures.
+- Everything begins as a place in 3D: slabs, silos, ramps, rigs, canyons, basalt, broken walls, smoke, tar, ice, and more. They are written as code. There are no image files, models, or textures.
 - A view of it is drawn into buffers: what is where, which way it faces, how far it is, the light, the shadow.
 - A style makes a picture of them: fog, a studio, ink, engraving, stipple, a photocopy, chalk, flat shapes, an x-ray.
 - A layout puts one to three pictures on a sheet, each of its own model and style.

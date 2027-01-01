@@ -13,7 +13,7 @@ float rnd1(float x){ return rnd(ivec2(int(x),int(uSeed*997.))); }
 
 // --- Paper ------------------------------------------------------------------------------
 
-export const SURFACES = ['plain', 'paper', 'squared', 'graph', 'lined', 'card', 'cloth', 'newsprint', 'copied', 'marks', 'plaster', 'smoke'];
+export const SURFACES = ['plain', 'paper', 'squared', 'graph', 'lined', 'card', 'cloth', 'newsprint', 'copied', 'contour', 'plaster', 'smoke'];
 
 const PAPER = `
 float tooth(vec2 p){ return (fbm(p*420.,2)-.5)*.55+(fbm(p*vec2(60.,150.)+3.,3)-.5)*.45; }
@@ -31,7 +31,7 @@ void main(){ vec2 p=pic(uv); vec3 g=toScreen(uPal[0]), ink=toScreen(uPal[1]), tw
 	else if(uKind==6){ vec2 q=p*115.; q+=vec2(fbm(p*6.,2),fbm(p*6.+9.,2))*1.6; vec2 f=fract(q), i=floor(q); float over=mod(i.x+i.y,2.); float h=over>.5?sin(f.x*3.14)*(.72+.28*sin(f.y*3.14)):sin(f.y*3.14)*(.72+.28*sin(f.x*3.14)); float n=rnd(ivec2(over>.5?i.y:i.x,over>.5?3:5)); c*=mix(1.,.66+.44*h+.16*(n-.5)+big*.1,a*.85); }
 	else if(uKind==7){ vec2 q=mat2(.8,.6,-.6,.8)*p*170.; float d=length(fract(q)-.5); float ghost=smoothstep(.45,.62,fbm(vec2(-p.x,p.y)*vec2(3.,5.)+uSeed,4))*step(.3,fract(p.y*26.))*.5; c*=1.+t*.2*a; c=mix(c,ink,(smoothstep(.27,.2,d)*.16+ghost*.1)*a); }
 	else if(uKind==8){ float s=step(.9925-.005*a,rnd(ivec2(p*560.)))*step(.42,noise(p*9.)); float bar=smoothstep(.62,.9,noise(vec2(p.x*26.,uSeed)))*.1; float e=smoothstep(.06,0.,min(uv.x,uv.y)+(fbm(p*14.,3)-.5)*.08); c*=1.+t*.1; c=mix(c,ink,clamp(s*.8+bar+e*.85+max(0.,big)*.12,0.,1.)*a); }
-	else if(uKind==9){ float s=uArg.z>.5?6.:10.; vec2 f=(fract(p*s)-.5)/s; float k=max(step(abs(f.x),.0011)*step(abs(f.y),.0085),step(abs(f.y),.0011)*step(abs(f.x),.0085)); c*=1.+t*.1*a; c=mix(c,ink,k*.75*a); }
+	else if(uKind==9){ float h=fbm(p*1.7+uSeed,4)*17.; float w=fwidth(h); float l=smoothstep(w*1.1,w*.2,abs(fract(h)-.5)); float five=step(.5,mod(floor(h),5.))*.55; c*=1.+t*.1*a; c=mix(c,thin,l*(1.-five)*.7*a); }
 	else if(uKind==10){ float h=fbm(p*7.+uSeed,6); float h2=fbm(p*7.+uSeed+vec2(.02,.03),6); float crack=smoothstep(.012,.0,abs(fbm(p*2.3+uSeed*3.,5)-.5))*.5; c*=1.+((h-h2)*3.4+(h-.5)*.4+t*.2)*a*.8-crack*.45*a; }
 	else { float s=fbm(vec3(p*1.5,uSeed)+fbm(p*2.+uSeed,4)*1.3,5); c=mix(g*.55,mix(g,two,.34),smoothstep(.3,.75,s)*a); }
 	o=vec4(clamp(c,0.,1.),1.); }`;
