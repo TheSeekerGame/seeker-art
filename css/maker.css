@@ -23,7 +23,9 @@
 .art-view { position: relative; min-width: 0; }
 .art-canvas { display: block; width: 100%; background: #0d0d0f; border-radius: 4px; cursor: grab; touch-action: pan-y; }
 .art-canvas:active { cursor: grabbing; }
-.art-dots { display: none; position: absolute; right: 10px; bottom: 10px; gap: 8px; align-items: flex-end; pointer-events: none; }
+.art-dots { display: none; position: absolute; right: 0; bottom: 0; gap: 8px; align-items: flex-end; pointer-events: none; }
+/* A profile picture is round wherever it is shown, and saved as a square. */
+.art-maker[data-format='face'] .art-canvas { border-radius: 50%; }
 .art-maker[data-format='face'] .art-dots { display: flex; }
 .art-small { border-radius: 50%; box-shadow: 0 0 0 2px #000; }
 

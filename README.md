@@ -1,6 +1,6 @@
 # SEEKER ART
 
-Covers, pictures, and banners for music.
+Covers, profile pictures, and banners for music.
 
 **https://theseekergame.github.io/seeker-art/**
 
@@ -19,7 +19,7 @@ There are never words on a picture. Now and then there are signs, made on a grid
 
 ## On other pages
 
-[`js/embed.js`](js/embed.js) is one file for other pages, and [SEEKER RADIO](https://theseekergame.github.io/seeker-radio/) draws its pictures with it.
+[`js/embed.js`](js/embed.js) is one file for other pages, and [SEEKER SPACE](https://theseekergame.github.io/seeker-space/) draws its pictures with it.
 
 ```js
 import { artFor, drawArt, ArtMaker } from 'https://theseekergame.github.io/seeker-art/js/embed.js';

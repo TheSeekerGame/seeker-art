@@ -6,7 +6,7 @@ import { PARTS, LOCKS, FORMATS, grow, readArt, writeArt, artFor, randomArt, rero
 import { dice, newSeed } from '../js/dice.js';
 
 const formats = Object.keys(FORMATS);
-const RADIO = /^a\d{1,3}\.[A-Za-z0-9_.-]{1,400}$/;
+const SPACE = /^a\d{1,3}\.[A-Za-z0-9_.-]{1,400}$/;
 
 // Another value for a part, from what it may be.
 function other(roll, name) {
@@ -23,7 +23,7 @@ test('a new picture is a seed of few letters', () => {
 		for (let i = 0; i < 200; i++) {
 			const code = writeArt(randomArt({ format }));
 			assert.ok(code.length <= 14, code);
-			assert.match(code, RADIO);
+			assert.match(code, SPACE);
 		}
 	}
 });
@@ -37,7 +37,7 @@ test('10,000 random codes stay valid, short, and the same', () => {
 		for (const name of roll.shuffle(names).slice(0, n)) art[name] = settle(name, other(roll, name));
 		const code = writeArt(art);
 		assert.ok(code.length <= 300, `${code.length} ${code}`);
-		assert.match(code, RADIO);
+		assert.match(code, SPACE);
 		const back = readArt(code);
 		assert.deepEqual(back, art);
 		assert.equal(writeArt(back), code);
