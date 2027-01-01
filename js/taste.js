@@ -190,13 +190,16 @@ function refuses(a) {
 	const [model, style, palette, layout] = [a.model, a.style, a.palette, a.layout];
 	if (model === 'tower' && style === 'fog' && is(palette, 'fog frost ash paper') && a.scheme !== 'dark') return true;
 	if (model === 'hoses' && is(palette, 'reed lichen fog marsh')) return true;
-	if (model === 'marble' && is(style, 'pen dots engrave graphite') && is(palette, 'biro cream paper')) return true;
+	if (is(model, 'marble foil') && is(style, 'pen dots engrave graphite') && is(palette, 'biro cream paper')) return true;
+	if (palette === 'biro' && is(style, 'pen dots engrave graphite plan') && is(layout, 'sheet collage')) return true;
 	if (model === 'trees' && is(style, 'dots graphite pen engrave plan') && is(palette, 'frost ice biro')) return true;
-	if (model === 'craft' && is(style, 'engrave riso') && is(palette, 'paper blush cream')) return true;
+	if (model === 'craft' && is(style, 'engrave riso copy dots cut plan') && is(palette, 'paper blush cream')) return true;
 	if (model === 'rings' && is(palette, 'moss marsh reed')) return true;
 	if (model === 'veils' && is(palette, 'ember rust coal')) return true;
 	if (model === 'stack' && is(palette, 'navy')) return true;
 	if (model === 'web' && is(palette, 'slate')) return true;
+	if (model === 'shards' && style === 'studio' && lightness(PALETTES[palette][0]) > 0.7) return true;
+	if (model === 'gates' && style === 'night' && palette === 'tarn') return true;
 	if (model === 'totem' && style === 'chalk' && is(palette, 'moss tarn marsh petrol')) return true;
 	if (model === 'peaks' && layout === 'window' && is(palette, 'lichen reed')) return true;
 	if (model === 'swarm' && is(palette, 'coal plum bone')) return true;
@@ -322,8 +325,9 @@ export function taste(roll, format) {
 		if (face && ['mosh', 'cells', 'melt', 'dew'].includes(next)) continue;
 		if (breaks[next] && broken() + breaks[next] > 1.7) continue;
 		if (next === 'scan' && ['window', 'disc', 'sheet'].includes(a.layout) && roll.chance(0.6)) continue;
+		if (next === 'sort' && a.style === 'copy' && is(a.palette, 'chalk press paper')) continue;
 		if (next === 'melt') {
-			if (!is(a.model, 'facade marble foil')) add(next, roll.between(0.15, 0.55));
+			if (!is(a.model, 'facade marble foil') && a.palette !== 'biro') add(next, roll.between(0.15, 0.55));
 			continue;
 		}
 		// A little of the colors apart is a lens; a lot is a trick.
