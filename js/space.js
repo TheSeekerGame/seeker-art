@@ -51,8 +51,8 @@ float grainOf(int kind,vec3 p,inout vec3 n,float bump){
 	if(kind==1){ // concrete
 		float big=fbm(p*3.+uSeed,4), fine=fbm(p*34.,3), stain=fbm(vec3(p.x*9.,p.y*1.4,p.z*9.)+3.,3);
 		t=clamp(.5+(big-.5)*.5+(fine-.5)*.35+(stain-.5)*.6,0.,1.);
-		float e=.012; vec3 g=vec3(fbm((p+vec3(e,0,0))*26.,3),fbm((p+vec3(0,e,0))*26.,3),fbm((p+vec3(0,0,e))*26.,3))-fbm(p*26.,3);
-		n=normalize(n-g*bump*5.);
+		float e=.008; vec3 g=vec3(fbm((p+vec3(e,0,0))*48.,3),fbm((p+vec3(0,e,0))*48.,3),fbm((p+vec3(0,0,e))*48.,3))-fbm(p*48.,3);
+		n=normalize(n-g*bump*1.7);
 	} else if(kind==2){ // brushed metal
 		t=.5+.3*(fbm(vec3(p.x*4.,p.y*150.,p.z*4.),3)-.5)+.25*(fbm(p*5.,3)-.5);
 	} else if(kind==3){ // stone

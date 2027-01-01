@@ -189,7 +189,7 @@ export const LAYOUTS = {
 
 	// Its two halves are one.
 	twin(roll, { w, h }) {
-		return { shots: [{ w: w / 2, h, side: roll.sign() * roll.between(0.3, 0.95) }], layers: [{ shot: 0, box: box(0, 0, w, h), mirror: 2 }] };
+		return { shots: [{ w: w / 2, h, side: -roll.between(0.45, 1) }], layers: [{ shot: 0, box: box(0, 0, w, h), mirror: 2 }] };
 	},
 
 	// A flat panel, and the thing standing out of it.

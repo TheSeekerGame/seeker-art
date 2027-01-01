@@ -66,7 +66,7 @@ vec3 sky(vec2 q){
 vec3 lit(Spot s,float gloss){
 	float w=uMade[s.m].w; vec3 c=uTint[s.m]*mix(.62,1.32,s.grain);
 	vec3 fill=mix(uPal[0],vec3(luma(uPal[0])),.35)*.55+.05;
-	vec3 d=c*(uPal[5]*s.key*1.75+fill*s.sky*s.nook*1.5)*(1.-w*.85);
+	vec3 d=c*(uPal[5]*s.key*1.4+fill*s.sky*s.nook*1.35)*(1.-w*.85);
 	d+=s.shine*mix(vec3(1.),c*1.5+.1,w)*mix(uPal[5],vec3(1.),.4)*gloss*mix(.35,1.,s.nook);
 	d+=s.glow*mix(uPal[4],vec3(1.),.35)*2.6;
 	return d;
@@ -93,16 +93,16 @@ S.night = `void main(){ Spot s=look(uv); float h=fbm(vec3(pic(uv)*1.1+uSeed,1.),
 	if(!s.on){ o=vec4(toScreen(b),1.-uCut); return; }
 	vec3 v=normalize(s.p-uEye); float rim=pow(1.-max(0.,-dot(s.n,v)),3.);
 	float hot=smoothstep(.9,2.1,s.shine); float w=uMade[s.m].w;
-	vec3 c=uTint[s.m]*(.05*s.sky*s.nook+.16*s.key)*mix(.6,1.3,s.grain);
+	vec3 c=uTint[s.m]*(.05*s.sky*s.nook+.3*s.key*s.key)*mix(.6,1.3,s.grain);
 	c+=mix(uPal[5],uPal[4],.25+.5*h)*pow(s.shine*.42,2.2)*mix(1.3,.75,w);
-	c+=mix(uPal[4],uPal[5],hot)*hot*.55+rim*mix(uPal[4],uPal[3],.5)*.16*s.nook;
-	c+=s.glow*(uPal[4]*1.6+vec3(1.)*.55);
+	c+=mix(uPal[4],uPal[5],hot)*hot*.55+rim*mix(uPal[4],uPal[5],.35)*.5*s.nook*smoothstep(-.3,.6,dot(s.n,normalize(vec3(uL.x,.6,uL.z))));
+	c+=s.glow*mix(uPal[4]*1.5+.05,uPal[5]*1.1,.28)*(.3+1.25*fbm(pic(uv)*2.3+uSeed,3));
 	float f=1.-exp(-uFog*max(0.,s.z-.1)*3.); o=vec4(toScreen(mix(film(c*.85),b,f*(1.-s.glow))),1.); }`;
 
 // Ballpoint: hatched round the form, crossed where it is dark, outlines gone over twice.
 S.pen = `void main(){ vec2 p=pic(uv); vec2 w1=vec2(noise(p*9.+uSeed),noise(p*9.+40.))-.5, w2=vec2(noise(p*13.+70.),noise(p*13.+90.))-.5;
 	Spot s=look(uv); float ink=0.; float px=max(1.,uShort/1000.);
-	float press=.6+.55*noise(p*vec2(60.,20.)+uSeed);
+	float press=.62+.55*fbm(p*mat2(.6,.8,-.8,.6)*vec2(46.,17.)+uSeed,3);
 	ink=max(ink,edge(uv+back(w1*.006),1.25*px,1.)*.95); ink=max(ink,edge(uv+back(w2*.008),px,.3)*.6);
 	if(s.on){ float d=1.-tone(s); vec3 a1=normalize(vec3(.35,.9,.2)), a2=normalize(vec3(.9,.25,-.35)), a3=normalize(vec3(-.5,.4,.8)); float n=(fbm(s.p*5.,3)-.5)*.05;
 		float dense=110.*uDetail;
@@ -185,7 +185,7 @@ S.levels = `void main(){ Spot s=look(uv); float c=(uWay>.5?s.z*(uRange.y-uRange.
 // Measured by a beam: a dot for every place it met.
 S.points = `void main(){ vec2 p=pic(uv); vec3 c=uPal[0]*.6; float a=0.; for(int k=0;k<2;k++){ float f=(k==0?125.:190.)*uDetail; vec2 g=p*f+float(k)*13.1, b=floor(g);
 	for(int i=-1;i<=1;i++) for(int j=-1;j<=1;j++){ vec2 q=b+vec2(i,j); vec2 r=rnd2(ivec2(q)+k*313); vec2 m=q+.5+(r-.5)*vec2(.95,.25); vec2 at=back((m-float(k)*13.1)/f); Spot s=look(clamp(at,0.,1.)); if(!s.on||s.m==7) continue; float t=tone(s); if(r.x>.35+t*.9) continue;
-		float size=.14+.24*t+.2*s.glow; float d=smoothstep(size+.16,size-.1,length(g-m)); float near=exp(-max(0.,s.z-.05)*(1.+uFog*3.)); float v=d*mix(.28,1.,t)*near; if(v>a){ a=v; c=s.m==2||s.m==6?uPal[4]:mix(uPal[3],uPal[5],clamp(t*1.2+.1,0.,1.)); } } }
+		float size=.2+.3*t+.2*s.glow; float d=smoothstep(size+.16,size-.1,length(g-m)); float near=exp(-max(0.,s.z-.05)*(1.+uFog*3.)); float v=d*mix(.45,1.,smoothstep(0.,.75,t))*near; if(v>a){ a=v; c=s.m==2||s.m==6?uPal[4]:mix(uPal[3],uPal[5],clamp(t*1.2+.1,0.,1.)); } } }
 	o=vec4(toScreen(c),clamp(a*1.3,0.,1.)); }`;
 
 // Graphite rubbed into the paper.

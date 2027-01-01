@@ -198,9 +198,10 @@ export function craft(roll) {
 		m.as(roll.chance(0.5) ? LAMP : GLASS).with(() => m.at(0, 0, 0.56).turn('x', Math.PI / 2).cylinder(0.27, 0.08, 40));
 		for (const s of [-1, 1]) {
 			m.as(DARK).with(() => m.at(s * 0.68, -0.1, 0).turn('z', Math.PI / 2).cylinder(0.14, 0.16, 32, 0.02));
-			m.as(METAL).tube(curve([[s * 0.5, -0.4, 0.1], [s * 0.7, -0.72, 0.2], [s * 0.45, -0.95, 0.5]], 8), 0.035, 12);
-			m.as(ACCENT).with(() => m.at(s * 0.45, -0.97, 0.52).box(0.1, 0.06, 0.2, 0.02));
+			m.as(METAL).with(() => m.at(s * 0.3, 0.42, 0.28).turn('z', -s * 0.5).pipe(0.07, 0.26, 0.02, 24));
 		}
+		m.as(DARK).tube(curve([[0, -0.6, 0], [0.05, -1, -0.1], [-0.15, -1.6, 0], [0.1, -2.6, 0.2]], 12), 0.035, 12);
+		for (let k = 0; k < 9; k++) m.as(METAL).with(() => m.turn('y', k * 0.698).at(0, -0.33, 0.53).turn('x', -0.5).box(0.07, 0.12, 0.03, 0.01));
 		m.as(METAL).with(() => m.at(0, 0.66, 0).cylinder(0.12, 0.14, 24, 0.02));
 	} else {
 		for (let k = 0, rings = roll.int(1, 3); k < rings; k++) {
@@ -217,7 +218,7 @@ export function craft(roll) {
 	}
 	return { mesh: m, made: made('smooth', { second: 'paint' }) };
 }
-craft.look = (roll) => ({ yaw: roll(), pitch: roll.pick([-1, 1, -1]) * roll.between(0.02, 0.09), roll: roll.chance(0.4) ? roll.between(-0.07, 0.07) : 0, fov: roll.pick([14, 30]), zoom: roll.between(0.75, 1.25), y: roll.between(-0.1, 0.35), x: roll.between(-0.2, 0.2) });
+craft.look = (roll) => ({ yaw: roll(), pitch: roll.pick([-1, 1, -1]) * roll.between(0.02, 0.09), roll: roll.chance(0.4) ? roll.between(-0.07, 0.07) : 0, fov: roll.pick([14, 30]), zoom: roll.between(0.95, 1.6), y: roll.between(-0.1, 0.25), x: roll.between(-0.2, 0.2) });
 
 // Blades around shafts, too close to see whole.
 export function blades(roll, { face = false } = {}) {
@@ -349,43 +350,45 @@ export function totem(roll, { face = false } = {}) {
 	const both = (fn) => {
 		for (const s of [1, -1]) m.with(() => fn(m.scale(s, 1, 1)));
 	};
-	const levels = face ? 4 : roll.int(4, 7);
+	const levels = face ? 5 : roll.int(5, 9);
 	let y = 0;
 	for (let j = 0; j < levels; j++) {
-		const h = roll.between(0.22, 0.5);
-		const w = roll.between(0.25, 0.75) * (j === 0 || j === levels - 1 ? 0.6 : 1);
+		const h = roll.between(0.14, 0.42);
+		const w = roll.between(0.2, 0.7) * (j === 0 || j === levels - 1 ? 0.6 : 1);
 		m.with(() => {
 			m.at(0, y + h / 2, 0);
 			m.as(j % 2 ? SECOND : BODY).box(w, h * 0.98, roll.between(0.3, 0.6), 0.03);
-			for (let k = 0, all = roll.int(2, 5); k < all; k++) {
-				const [x, yy, r] = [roll.between(0.06, 0.5), roll.between(-0.4, 0.4) * h, roll.between(0.04, 0.16)];
-				const mat = Number(roll.weigh({ [DARK]: 3, [METAL]: 3, [BODY]: 2, [SECOND]: 2, [ACCENT]: 0.8 }));
+			for (let k = 0, all = roll.int(5, 11); k < all; k++) {
+				const [x, yy, r] = [roll.between(0.03, 0.46), roll.between(-0.5, 0.5) * h, roll.between(0.016, 0.1)];
+				const mat = Number(roll.weigh({ [DARK]: 4, [METAL]: 3, [BODY]: 3, [SECOND]: 3, [ACCENT]: 0.35 }));
 				const kind = roll();
 				const turn = roll.pick([0, 0, 0.785, 0.4]);
-				const long = roll.between(1, 3);
+				const long = roll.between(1.5, 7);
+				const out = roll.between(0.2, 0.34);
 				both(() => {
-					m.as(mat).at(x, yy, 0.26);
+					m.as(mat).at(x, yy, out);
 					if (kind < 0.3) m.turn('z', turn).box(r, r * long, r * 1.4, 0.012);
 					else if (kind < 0.5) m.turn('x', Math.PI / 2).cylinder(r, r * 1.5, 28, 0.015);
 					else if (kind < 0.65) m.turn('x', Math.PI / 2).pipe(r, r, r * 0.3, 32);
-					else if (kind < 0.8) m.turn('z', -0.9 - turn).at(0, r * 1.5, -0.05).box(r * 0.5, r * 4, r * 0.5, 0.01);
+					else if (kind < 0.8) m.turn('z', -0.9 - turn).at(0, r * 3, -0.08).box(r * 0.3, r * 8, r * 0.3, 0.006);
 					else m.tube(curve([[0, 0, 0], [0.12, 0.05 * long, 0.08], [0.2, 0.2, -0.05], [0.1, 0.3, -0.25]], 8), r * 0.25, 10);
 				});
 			}
 			if (j !== Math.floor(levels / 2)) return;
 			// Eyes.
-			const [x, r] = [roll.between(0.12, 0.26), roll.between(0.05, 0.11)];
+			const [x, r] = [roll.between(0.09, 0.2), roll.between(0.025, 0.06)];
+			const lit = roll.chance(0.6);
 			both(() => {
 				m.at(x, 0, 0.36).turn('x', Math.PI / 2);
 				m.as(DARK).pipe(r * 1.5, 0.14, r * 0.45, 32);
-				m.as(LAMP).at(0, 0.02, 0).cylinder(r, 0.05, 28);
+				m.as(lit ? LAMP : GLASS).at(0, 0.02, 0).cylinder(r, 0.05, 28);
 			});
 		});
 		y += h;
 	}
 	const [hornAt, hornTurn] = [roll.between(0.1, 0.3), roll.between(0, 0.6)];
 	both(() => m.as(METAL).at(hornAt, y, 0).turn('z', -hornTurn).at(0, 0.25, 0).box(0.03, 0.55, 0.05, 0.01));
-	if (roll.chance(0.6)) m.as(ACCENT).with(() => m.at(0, y * 0.5, -0.2).turn('x', Math.PI / 2).torus(y * 0.52, 0.02, 80, 8));
+	if (roll.chance(0.25)) m.as(ACCENT).with(() => m.at(0, y * 0.5, -0.2).turn('x', Math.PI / 2).torus(y * 0.52, 0.02, 80, 8));
 	return { mesh: m, made: made('paint', { second: 'smooth' }) };
 }
 totem.look = (roll, format) => ({ yaw: format === 'face' ? roll.pick([0, 0, 0.06, -0.06]) : roll.pick([0, 0, 0.09, -0.07]), pitch: roll.between(-0.05, 0.03), fov: 24, zoom: format === 'face' ? 1.12 : roll.between(0.82, 1.1) });

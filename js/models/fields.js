@@ -55,7 +55,7 @@ export function marble(roll) {
 	return {
 		name: 'marble',
 		made: made(roll.pick(['gloss', 'smooth', 'chrome', 'gloss'])),
-		values: { uFlow: [roll.between(0.7, 1.9), roll.between(0.9, 2.6), roll.between(2, 7), roll.between(0.5, 1.5)], uBulge: roll.between(0.05, 0.16), uHole: [roll.between(-0.5, 0.5), roll.between(-0.5, 0.5), roll.chance(0.5) ? roll.between(0.15, 0.4) : 0] },
+		values: { uFlow: [roll.between(0.45, 1.1), roll.between(0.7, 1.7), roll.between(2, 6), roll.between(0.4, 1.3)], uBulge: roll.between(0.035, 0.09), uHole: [roll.between(-0.5, 0.5), roll.between(-0.5, 0.5), roll.chance(0.5) ? roll.between(0.15, 0.4) : 0] },
 		shader: `uniform vec4 uFlow; uniform float uBulge; uniform vec3 uHole;
 float stir(vec2 p,out float band){ vec2 h=p-uHole.xy; float r=length(h); if(uHole.z>0.) p=uHole.xy+h*(1.+uHole.z*.6/(r*r+.06));
 	vec2 q=vec2(fbm(p*uFlow.x+uSeed,4),fbm(p*uFlow.x+uSeed+5.2,4)); vec2 w=vec2(fbm(p*uFlow.x+q*uFlow.y*2.+1.7,4),fbm(p*uFlow.x+q*uFlow.y*2.+9.2,4));
@@ -92,24 +92,24 @@ float face(vec3 p){ vec3 q=vec3(abs(p.x),p.yz); p.x*=1./uForm.x; q.x*=1./uForm.x
 	d=both(d,stick(q,vec3(.3,-.3,.02),vec3(.08,-.5,.36),.11,.1),.16); // jaw
 	d=both(d,ball(q,vec3(.25,-.02,.34),vec3(.13,.1,.12)),.14); // cheekbones
 	d=both(d,stick(q,vec3(.05,.235,.515),vec3(.25,.215,.42),.05,.045),.1); // brow
-	d=less(d,-ball(q,vec3(.175,.1,.56),vec3(.13,.085,.13)),.09); // sockets
+	d=less(d,ball(q,vec3(.175,.1,.56),vec3(.13,.085,.13)),.09); // sockets
 	d=both(d,ball(q,vec3(.17,.095,.4),vec3(.088,.075,.085)),.03); // eyes
-	d=less(d,-(abs(q.y-.088-.1*(q.x-.17)*(q.x-.17))+max(0.,abs(q.x-.17)-.075)*.9+max(0.,.42-q.z)-.006),.02);
+	d=less(d,(abs(q.y-.088-.1*(q.x-.17)*(q.x-.17))+max(0.,abs(q.x-.17)-.075)*.9+max(0.,.42-q.z)-.006),.02);
 	d=both(d,stick(p,vec3(0.,.17,.53),vec3(0.,-.06,.63*uForm.w*.5+.34),.038,.06),.07); // nose
 	d=both(d,ball(q,vec3(.055,-.075,.56),vec3(.05,.04,.055)),.05);
-	d=less(d,-ball(q,vec3(.035,-.115,.585),vec3(.022,.018,.03)),.02);
+	d=less(d,ball(q,vec3(.035,-.115,.585),vec3(.022,.018,.03)),.02);
 	d=both(d,ball(p,vec3(0.,-.215,.5),vec3(.125,.035,.07)),.045); d=both(d,ball(p,vec3(0.,-.275,.49),vec3(.1,.04,.07)),.045); // lips
-	d=less(d,-(length(vec2(p.y+.243-.25*p.x*p.x,max(0.,.5-p.z)))+max(0.,abs(p.x)-.12)-.008),.025);
-	float ear=ball(q,vec3(.47,.05,-.08),vec3(.045,.15,.1)); ear=less(ear,-ball(q,vec3(.52,.06,-.055),vec3(.035,.09,.055)),.03); d=both(d,ear,.05);
+	d=less(d,(length(vec2(p.y+.243-.25*p.x*p.x,max(0.,.5-p.z)))+max(0.,abs(p.x)-.12)-.008),.025);
+	float ear=ball(q,vec3(.47,.05,-.08),vec3(.045,.15,.1)); ear=less(ear,ball(q,vec3(.52,.06,-.055),vec3(.035,.09,.055)),.03); d=both(d,ear,.05);
 	d=both(d,stick(p,vec3(0.,-.35,-.08),vec3(0.,-.95,-.16),.24,.26),.13); d=both(d,ball(q,vec3(.34,-1.2,-.18),vec3(.56,.26,.34)),.2); // neck, shoulders
 	return d; }
 float bone(vec3 p){ vec3 q=vec3(abs(p.x),p.yz); p.x*=1./uForm.x; q.x*=1./uForm.x;
 	float d=ball(p,vec3(0.,.32,-.1),vec3(.5,.49,.6)); d=both(d,ball(p,vec3(0.,.1,.18),vec3(.37,.38,.34)),.12);
 	d=both(d,stick(q,vec3(.06,.24,.5),vec3(.3,.22,.38),.05,.055),.07); d=both(d,stick(q,vec3(.24,-.06,.42),vec3(.43,-.02,.08),.055,.035),.06); // brow, cheekbones
-	d=less(d,-ball(q,vec3(.19,.085,.48),vec3(.125,.115,.2)),.05); d=less(d,-ball(vec3(q.x-.02*(p.y+.1),p.yz),vec3(.032,-.07,.52),vec3(.045,.095,.14)),.03); // sockets, nose
-	d=less(d,-ball(q,vec3(.46,-.05,.25),vec3(.1,.16,.2)),.1);
+	d=less(d,ball(q,vec3(.19,.085,.48),vec3(.125,.115,.2)),.05); d=less(d,ball(vec3(q.x-.02*(p.y+.1),p.yz),vec3(.032,-.07,.52),vec3(.045,.095,.14)),.03); // sockets, nose
+	d=less(d,ball(q,vec3(.46,-.05,.25),vec3(.1,.16,.2)),.1);
 	d=both(d,ball(p,vec3(0.,-.24,.3),vec3(.19,.15,.2)),.07); // upper jaw
-	float jaw=stick(q,vec3(.34,-.18,0.),vec3(.27,-.48,.1),.06,.06); jaw=both(jaw,stick(q,vec3(.27,-.48,.1),vec3(.07,-.56,.4),.065,.08),.06); jaw=both(jaw,ball(p,vec3(0.,-.45,.36),vec3(.17,.09,.12)),.06); d=min(d,jaw);
+	float jaw=stick(q,vec3(.325,-.08,.03),vec3(.25,-.47,.1),.032,.05); jaw=both(jaw,stick(q,vec3(.27,-.48,.1),vec3(.07,-.56,.4),.065,.08),.06); jaw=both(jaw,ball(p,vec3(0.,-.45,.36),vec3(.17,.09,.12)),.06); d=both(d,jaw,.05); d=both(d,ball(q,vec3(.3,.02,.0),vec3(.17,.2,.26)),.12);
 	float a=atan(p.x,p.z-.2); float w=abs(fract(a*5.2)-.5); float r=length(vec2(p.x*1.05,p.z-.2)); float teeth=max(abs(r-.275)-.035*(1.-w*w*1.6),max(abs(p.y+.35)-.1,.12-p.z)); teeth=max(teeth,-(abs(p.y+.345)-.006)); teeth=max(teeth,.014-abs(w-.5)*.28); d=min(d,teeth*.7); return d; }
 vec3 slid(vec3 p,out float k){ k=0.; if(uSlice.x>0.){ float a=uSlice.w>.5?p.y*.86+p.x*.5:p.y; k=floor(a*uSlice.x+uSlice.z); float r=rnd(ivec2(int(k),7))-.5; p.x-=r*uSlice.y*2.; p.z-=(rnd(ivec2(int(k),9))-.5)*uSlice.y; } return p; }
 float far(vec3 p){ float k; vec3 q=slid(p,k); q.y=q.y/uForm.y+.18; float d=uSkull>.5?bone(q):face(q);

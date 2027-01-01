@@ -102,10 +102,12 @@ async function view(glass, shot, px, format, before) {
 	glass.fill(page, style, values);
 	if (shot.open <= 0.01) return { page, space };
 	const soft = glass.page(w, h);
-	glass.fill(soft, lens, { uT: page, uA: space.page.textures[0], uSize: [w, h], uShort: short, uFocus: shot.focus, uOpen: shot.open });
+	glass.fill(soft, lens, { uT: page, uA: space.page.textures[0], uSize: [w, h], uShort: short, uFocus: (seen.far - seen.uRange[0] + (shot.focus - 0.5) * 2) / (seen.uRange[1] - seen.uRange[0]), uOpen: shot.open });
 	glass.free(page);
 	return { page: soft, space };
 }
+
+const BREAKS = new Set(['oil', 'melt', 'mosh', 'sort', 'scan', 'cells', 'negative']);
 
 // --- The whole picture --------------------------------------------------------------------------
 
@@ -156,14 +158,16 @@ export async function paint(glass, plan, px) {
 			glass.use(place, {
 				...base, uSeed: plan.layerSeed + i * 0.37, uT: l.flat ? views[0].page : views[l.shot].page,
 				uBox: l.box, uCrop: l.crop || [0, 0, 1, 1], uInk: l.flat ? [...rgb(flats[l.flat]), 1] : [0, 0, 0, -1],
-				uEdge: l.edge ? [...rgb(flats.ink), l.edge] : [0, 0, 0, 0], uTurn: [Math.cos(turn), Math.sin(turn)],
+				uEdge: l.edge ? [...rgb(flats.ink), l.edge] : [0, 0, 0, 0], uUnder: l.under ? [...rgb(l.under), 1] : [0, 0, 0, 0], uTurn: [Math.cos(turn), Math.sin(turn)],
 				uShape: [l.shape || 0, l.round || 0, l.torn || 0, l.shadow || 0], uFade: l.fade ?? 1, uMirror: l.mirror || 0,
 				uArg: l.line ? [...l.line, 0] : [0, 0, 0, 0],
 			});
 			gl.bindVertexArray(glass.nothing);
 			gl.drawArrays(gl.TRIANGLES, 0, 3);
 		}
-		if (plan.marks) {
+		gl.disable(gl.BLEND);
+		const mark = () => {
+			if (!plan.marks) return;
 			glass.sheet ||= typeof OffscreenCanvas === 'undefined' ? document.createElement('canvas') : new OffscreenCanvas(8, 8);
 			glass.sheet.width = W;
 			glass.sheet.height = H;
@@ -172,14 +176,21 @@ export async function paint(glass, plan, px) {
 			drawMarks(c, W, H, plan.marks);
 			const texture = glass.upload(glass.sheet);
 			glass.onto(now);
+			gl.enable(gl.BLEND);
 			gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
-			glass.use(place, { ...base, uSeed: 0, uT: texture, uBox: [W / px / 2, H / px / 2, W / px / 2, H / px / 2], uCrop: [0, 0, 1, 1], uInk: [0, 0, 0, -1], uEdge: [0, 0, 0, 0], uTurn: [1, 0], uShape: [0, 0, 0, 0], uFade: 1, uMirror: 0, uArg: [0, 0, 0, 0] });
+			glass.use(place, { ...base, uSeed: 0, uT: texture, uBox: [W / px / 2, H / px / 2, W / px / 2, H / px / 2], uCrop: [0, 0, 1, 1], uInk: [0, 0, 0, -1], uEdge: [0, 0, 0, 0], uUnder: [0, 0, 0, 0], uTurn: [1, 0], uShape: [0, 0, 0, 0], uFade: 1, uMirror: 0, uArg: [0, 0, 0, 0] });
 			gl.bindVertexArray(glass.nothing);
 			gl.drawArrays(gl.TRIANGLES, 0, 3);
 			gl.deleteTexture(texture);
-		}
-		gl.disable(gl.BLEND);
+			gl.disable(gl.BLEND);
+		};
+		// Signs stay whole: they come after what breaks a picture.
+		let marked = false;
 		for (const [i, [name, amount, seed, arg]] of plan.fx.entries()) {
+			if (!marked && !BREAKS.has(name)) {
+				mark();
+				marked = true;
+			}
 			const values = { ...base, uT: now, uAmt: amount, uSeed: seed, uArg: arg };
 			if (name === 'bloom') {
 				const [w, h] = [Math.max(4, W >> 2), Math.max(4, H >> 2)];
@@ -195,6 +206,7 @@ export async function paint(glass, plan, px) {
 			} else glass.fill(next, effects[i], values);
 			[now, next] = [next, now];
 		}
+		if (!marked) mark();
 		if (glass.canvas.width !== W || glass.canvas.height !== H) {
 			glass.canvas.width = W;
 			glass.canvas.height = H;

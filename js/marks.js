@@ -2,13 +2,10 @@
 
 import { dice, lerp } from './dice.js';
 
-// What a small grid must not look like.
-const TAKEN = new Set(['111010010', '100100111', '010010010', '111101111', '101111101', '101010101', '101101111', '111100111', '001001111', '111001001', '010111010', '111010111', '110010011', '011010110', '101101010', '101010010', '010101101', '111101101', '111111101', '111100100', '001011101', '010101010', '100110101', '110101110', '110110100', '100110110', '111111001', '111111100', '100111111', '001111111', '101111111', '111111111', '000000000', '010101111', '111101010', '101111001', '100111101']);
-
 // Rows of 0 and 1. Mirrored or not, never turned.
 export function sign(roll, n = 5) {
 	for (let tries = 0; tries < 40; tries++) {
-		const way = n < 4 ? roll.pick(['x', 'no', 'no']) : roll.pick(['x', 'x', 'both', 'y', 'no']);
+		const way = n < 5 ? 'no' : roll.pick(['x', 'x', 'both']);
 		const full = roll.between(0.38, 0.62);
 		const g = Array.from({ length: n }, () => Array.from({ length: n }, () => (roll() < full ? 1 : 0)));
 		for (let i = 0; i < n; i++) {
@@ -20,7 +17,8 @@ export function sign(roll, n = 5) {
 		// Every row and column has something, and it is mostly one piece.
 		const count = g.flat().reduce((a, b) => a + b, 0);
 		if (count < n * n * 0.3 || count > n * n * 0.78) continue;
-		if (n === 3 && TAKEN.has(g.flat().join(''))) continue;
+		// A full stroke along a small grid makes a letter of it.
+		if (n < 5 && (g.some((row) => !row.includes(0)) || g[0].some((_, j) => g.every((row) => row[j])))) continue;
 		if (g.some((row) => !row.includes(1)) || g[0].some((_, j) => !g.some((row) => row[j]))) continue;
 		return g;
 	}
@@ -200,8 +198,9 @@ export function drawMarks(c, w, h, { mark, trim, seed, where }) {
 		} else put(0, h * t.pick([0.3, 0.62, 0.7]), 0, w);
 	}
 	if (!mark || mark === 'none') return;
-	const look = roll.pick(LOOKS);
 	const n = roll.pick([3, 4, 5, 5, 6, 7]);
+	// The smallest stay loose dots: joined they would read as letters.
+	const look = n < 5 ? roll.pick(['apart', 'dots']) : roll.pick(LOOKS);
 	const tone = roll.chance(0.3) ? second : color;
 	const [fx, fy, fw, fh] = where.free || [0, 0, 1, 1];
 	const spot = (size, sx, sy) => [lerp(fx * w + pad, (fx + fw) * w - pad - size, sx), lerp(fy * h + pad, (fy + fh) * h - pad - size, sy)];

@@ -177,12 +177,13 @@ export function trees(roll, { wide = false } = {}) {
 			}
 		}
 	};
-	const n = wide ? roll.int(4, 9) : roll.pick([1, 1, 1, 3, 6]);
+	const n = wide ? roll.int(4, 9) : roll.pick(pine ? [1, 1, 3, 7] : [1, 1, 2, 4]);
 	for (let i = 0; i < n; i++) {
 		m.with(() => {
 			if (n > 1) m.at((wide ? 3.6 : 2.2) * ((i + roll()) / n - 0.5), 0, -roll() * 1.6);
 			const size = n > 1 ? roll.between(0.7, 1.3) : 1.6;
-			pine ? fir(size * 1.15) : n > 3 ? (() => m.as(BODY).tube(curve([[0, -0.1, 0], [roll.between(-0.04, 0.04), 0.9, 0], [roll.between(-0.1, 0.1), 2.6, 0]], 5), (t) => 0.035 * (1.2 - t * 0.7), 8, { caps: false }))() : bare(size * 0.62);
+			if (pine) fir(size * 1.15);
+			else bare(size * 0.62);
 		});
 	}
 	const noise = noiseOf(roll);
@@ -290,23 +291,26 @@ export function foil(roll) {
 	const [fine, deep] = [roll.between(1.3, 2.6), roll.between(0.16, 0.34)];
 	const folds = roll.between(3, 7);
 	const lean = roll.between(-0.6, 0.6);
+	// Flat faces that meet in straight creases: zigzags across each other, each a little bent.
+	const folds_ = Array.from({ length: 11 }, (_, i) => {
+		const turn = roll() * 3.1416;
+		const long = 1.5 * 0.8 ** i;
+		return [Math.cos(turn) / long, Math.sin(turn) / long, roll() * 9, long * roll.between(0.3, 0.62), roll.between(0.3, 0.9)];
+	});
 	const creased = (x, y) => {
-		// Flat faces that meet in creases: the nearest of a few tilted planes, twice.
 		let h = 0;
-		let a = 1;
-		let [u, v] = [x * fine + off, y * fine];
-		for (let o = 0; o < 4; o++) {
-			const w = noise(u * 0.7, v * 0.7, o * 5.1) * 2;
-			h += a * Math.abs(((u + w + v * 0.6) % 1.3) - 0.65) * 1.1 + a * 0.5 * Math.abs(noise(u * 1.1, v * 1.1, o * 3.3) - 0.5);
-			[u, v] = [u * 0.7 * 1.9 - v * 0.71 * 1.9 + 3.1, u * 0.71 * 1.9 + v * 0.7 * 1.9 + 41.7];
-			a *= 0.46;
+		const [u, v] = [noise(x * 1.2 + off, y * 1.2, 1, 2) - 0.5, noise(x * 1.2 + off, y * 1.2, 8, 2) - 0.5];
+		for (const [a, b, c, k, bend] of folds_) {
+			const t = (x + u * bend) * a + (y + v * bend) * b + c;
+			h += Math.abs((((t % 1) + 1) % 1) - 0.5) * k;
 		}
-		return h;
+		return h * fine * 0.62;
 	};
 	const draped = (x, y) => {
-		const w = noise(x * 1.1 + off, y * 1.1, 0, 3) * 2.2;
-		const t = x * folds * 0.5 + y * lean * folds * 0.5 + w * 1.6;
-		return 0.5 * Math.abs(Math.sin(t)) ** 1.6 + 0.35 * Math.sin(t * 0.43 + 2) + 0.5 * noise(x * 0.8, y * 0.8 + off, 2, 2);
+		const w = noise(x * 0.9 + off, y * 0.9, 0, 2) * 2.4;
+		const t = x * folds * 0.8 + y * lean * folds * 0.4 + w * 2.4;
+		const s = Math.sin(t + 0.5 * Math.sin(t * 0.5 + w));
+		return 0.75 * (1 - Math.abs(s)) ** 1.5 + 0.3 * Math.sin(t * 0.37 + 2) + 0.25 * (1 - Math.abs(Math.sin(t * 1.7 + w * 3))) ** 2 * noise(x * 1.5, y * 1.5, 3) + 0.5 * noise(x * 0.8, y * 0.8 + off, 2, 2);
 	};
 	m.as(BODY).sheet(200, 200, (u, v) => {
 		const [x, y] = [lerp(-1.9, 1.9, u), lerp(-1.9, 1.9, v)];
@@ -320,7 +324,7 @@ foil.look = (roll) => ({ yaw: roll.between(-0.07, 0.07), pitch: roll.between(-0.
 // Paper and walls blown apart along lines that cross.
 export function shards(roll) {
 	const m = new Mesh();
-	const arms = roll.pick([2, 3, 4, 4, 5]);
+	const arms = roll.pick([2, 3, 3, 5, 7]);
 	const turn = roll() * 3.14;
 	const n = roll.int(70, 150);
 	const middle = [roll.between(-0.25, 0.25), roll.between(-0.25, 0.25)];
@@ -352,10 +356,11 @@ shards.look = (roll) => ({ yaw: roll.between(-0.06, 0.06), pitch: roll.between(-
 // Sinews between points, thick where they meet.
 export function web(roll) {
 	const m = new Mesh();
-	const n = roll.int(20, 44);
+	const n = roll.int(34, 64);
 	const flat = roll.between(0.3, 0.8);
 	const points = Array.from({ length: n }, () => [roll.between(-1.5, 1.5), roll.between(-1.5, 1.5), roll.between(-1, 1) * flat]);
-	const used = points.map(() => 0);
+	const size = points.map(() => roll.between(0.03, 0.075));
+	const used = new Set();
 	const pairs = new Set();
 	points.forEach((p, i) => {
 		const near = points.map((q, j) => [Math.hypot(...vec.sub(p, q)), j]).filter(([, j]) => j !== i).sort((a, b) => a[0] - b[0]);
@@ -365,15 +370,18 @@ export function web(roll) {
 	for (const pair of pairs) {
 		const [i, j] = pair.split(' ').map(Number);
 		const [a, b] = [points[i], points[j]];
-		used[i]++;
-		used[j]++;
-		const r = roll.between(0.018, 0.05);
-		const sag = vec.add(vec.times(vec.add(a, b), 0.5), [roll.between(-0.15, 0.15), roll.between(-0.2, 0.05), roll.between(-0.15, 0.15)]);
-		m.as(k++ % 5 === 3 ? SECOND : k % 13 === 6 ? ACCENT : BODY);
+		const long = Math.hypot(...vec.sub(a, b));
+		if (long > 1.3) continue;
+		used.add(i).add(j);
+		const r = roll.between(0.008, 0.022);
+		const sag = vec.add(vec.times(vec.add(a, b), 0.5), [roll.between(-0.1, 0.1), roll.between(-0.14, 0.04), roll.between(-0.1, 0.1)]);
+		k++;
+		m.as(k % 9 === 6 ? ACCENT : k % 4 === 3 ? SECOND : BODY);
 		const wob = roll() * 9;
-		m.tube(curve([a, sag, b], 12), (t) => r * (1 + 3.4 * Math.abs(2 * t - 1) ** 5 + 0.25 * Math.sin(t * 17 + wob)), 12, { caps: false });
+		// Each end grows into the knot it hangs from.
+		m.tube(curve([a, sag, b], 14), (t) => r + (size[i] - r) * Math.exp(-t * long * 15) + (size[j] - r) * Math.exp(-(1 - t) * long * 15) + r * 0.3 * Math.sin(t * 19 + wob), 12, { caps: false });
 	}
-	points.forEach((p, i) => used[i] && m.as(i % 6 === 1 ? ACCENT : BODY).with(() => m.at(...p).sphere(0.07 + used[i] * 0.022, 14)));
+	for (const i of used) m.as(i % 11 === 1 ? ACCENT : i % 4 === 1 ? SECOND : BODY).with(() => m.at(...points[i]).sphere(size[i] * 1.02, 12));
 	return { mesh: m, made: made('gloss', { second: 'gloss' }), frame: { center: [0, 0, 0], radius: 1.1 } };
 }
 web.look = (roll) => ({ yaw: roll.between(-0.12, 0.12), pitch: roll.between(-0.1, 0.1), fov: roll.pick([20, 44]), zoom: roll.between(0.95, 1.6), depth: [1.5, 1.5] });
@@ -381,14 +389,15 @@ web.look = (roll) => ({ yaw: roll.between(-0.12, 0.12), pitch: roll.between(-0.1
 // A spine, and ribs if there are any.
 export function spine(roll, { face = false } = {}) {
 	const m = new Mesh();
-	const n = face ? 13 : roll.int(15, 26);
+	const n = face ? 22 : roll.int(18, 30);
 	const ribs = roll.chance(0.5);
 	const wave = roll.between(0.2, 0.6);
 	const coil = face || roll.chance(0.35);
 	const at = (t) => {
 		if (coil) {
-			const a = t * (face ? 5.6 : 8.5);
-			const q = lerp(1, face ? 0.45 : 0.2, t);
+			const u = 1 - (1 - t) ** 1.25;
+			const a = u * (face ? 5.4 : 7.6);
+			const q = lerp(1, face ? 0.4 : 0.22, u);
 			return [Math.cos(a) * q, Math.sin(a) * q, t * 0.5];
 		}
 		return [Math.sin(t * 4.4) * wave, lerp(-1.3, 1.3, t), Math.cos(t * 3) * wave * 0.6];
@@ -397,7 +406,7 @@ export function spine(roll, { face = false } = {}) {
 		const t = i / (n - 1);
 		const p = at(t);
 		const d = vec.sub(at(Math.min(1, t + 0.01)), at(Math.max(0, t - 0.01)));
-		const s = (coil ? lerp(1, 0.5, t) : 0.55 + 0.45 * Math.sin(Math.PI * Math.min(1, t * 0.85 + 0.12))) * (coil ? 0.95 : 21 / n);
+		const s = (Math.hypot(...vec.sub(at(Math.min(1, t + 0.5 / (n - 1))), at(Math.max(0, t - 0.5 / (n - 1))))) / 0.118) * (t === 0 || t === 1 ? 2 : 1);
 		m.with(() => {
 			m.at(...p).aim(d).scale(s);
 			const h = 0.05;
@@ -563,12 +572,13 @@ swarm.look = (roll) => ({ yaw: roll(), pitch: roll.between(0.02, 0.12), fov: 44,
 export function veils(roll) {
 	const m = new Mesh();
 	const noise = noiseOf(roll);
-	const n = roll.int(3, 6);
+	const n = roll.int(3, 5);
 	const lean = roll.between(-0.5, 0.5);
+	const middle = roll.between(-0.3, 0.3);
 	for (let i = 0; i < n; i++) {
 		const z = 0.5 - i * 0.3;
-		const open = roll.between(0.03, 0.3);
-		const mid = roll.between(-0.4, 0.4);
+		const open = roll.between(0.1, 0.3) * (1 + i * 0.5);
+		const mid = middle + roll.between(-0.1, 0.1);
 		const off = roll() * 60;
 		for (const s of [-1, 1]) {
 			m.as(i % 2 ? SECOND : BODY).sheet(90, 24, (u, v) => {
@@ -579,7 +589,7 @@ export function veils(roll) {
 			});
 		}
 	}
-	m.as(LAMP).with(() => m.at(roll.between(-0.2, 0.2), roll.between(-0.4, 0.4), -n * 0.3 - 0.1).box(roll.between(0.5, 3), roll.between(1, 3.6), 0.02));
+	m.as(LAMP).with(() => m.at(roll.between(-0.2, 0.2), roll.between(-0.4, 0.4), -n * 0.3 - 0.1).box(roll.between(1.6, 4), roll.between(1.4, 4), 0.02));
 	return { mesh: m, made: made('paper', { second: 'paper' }), lights: true, frame: { center: [0, 0, 0], radius: 1.1 } };
 }
 veils.look = (roll) => ({ yaw: roll.between(-0.05, 0.05), pitch: roll.between(-0.05, 0.05), roll: roll.pick([0, 0.25, roll.between(-0.1, 0.1)]), fov: 36, zoom: roll.between(0.95, 1.5), depth: [1.5, 2.6] });

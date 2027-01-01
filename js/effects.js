@@ -39,13 +39,14 @@ void main(){ vec2 p=pic(uv); vec3 g=toScreen(uPal[0]), ink=toScreen(uPal[1]), tw
 // --- Putting pieces on it ----------------------------------------------------------------
 
 // A piece of a picture, or a flat color, with a shape, torn or clean, and its shadow.
-const PLACE = `uniform vec4 uBox,uCrop,uInk,uEdge; uniform vec2 uTurn; uniform vec4 uShape; uniform float uFade,uMirror;
+const PLACE = `uniform vec4 uBox,uCrop,uInk,uEdge,uUnder; uniform vec2 uTurn; uniform vec4 uShape; uniform float uFade,uMirror;
 // uShape: kind, roundness, torn, shadow. uEdge: color of a thin border, and how wide.
 float sides(vec2 p,vec2 b){ float r=min(uShape.y,min(b.x,b.y)); vec2 d=abs(p)-b+r; return length(max(d,0.))+min(max(d.x,d.y),0.)-r; }
 float shape(vec2 p,vec2 b){ float n=uShape.z>0.?((fbm(p*9.+uSeed,5)-.5)*1.3+(noise(p*70.+uSeed)-.5)*.16)*uShape.z*.07:0.; int k=int(uShape.x+.5); float d;
 	if(k==1) d=(length(p/b)-1.)*min(b.x,b.y); else if(k==2) d=max(sides(p,b),dot(p,normalize(vec2(.62,.78)))-uShape.y*0.); else if(k==3) d=abs((length(p/b)-.78)*min(b.x,b.y))-.22*min(b.x,b.y); else if(k==4) d=max(sides(p,b),-(p.y-p.x*(uArg.x)-uArg.y)*uArg.z/sqrt(1.+uArg.x*uArg.x)); else d=sides(p,b); return d+n; }
 void main(){ vec2 p=pic(uv)-uBox.xy; p=vec2(p.x*uTurn.x+p.y*uTurn.y,p.y*uTurn.x-p.x*uTurn.y); vec2 b=uBox.zw; float px=1./uShort; float d=shape(p,b); float in_=smoothstep(px*.7,-px*.7,d); vec4 c;
 	vec2 q=p/b*.5+.5; if(uMirror>.5) q.x=uMirror<1.5?1.-q.x:abs(q.x-.5)*2.; q=uCrop.xy+q*uCrop.zw; c=uInk.a>=0.?vec4(uInk.rgb*uInk.a,uInk.a):texture(uT,q); 
+	c+=vec4(uUnder.rgb,1.)*uUnder.a*(1.-c.a);
 	if(uShape.z>0.){ float rim=smoothstep(-.012*uShape.z-px,-px,d); c=mix(c,vec4(mix(toScreen(uPal[0]),vec3(1.),.45),1.),rim*.85*in_); }
 	if(uEdge.a>0.) c=mix(c,vec4(uEdge.rgb,1.),smoothstep(px*.8,0.,abs(d+uEdge.a*.5)-uEdge.a*.5));
 	c*=in_; float sh=0.; if(uShape.w>0.){ float e=shape(p-vec2(.006,-.011)*(.5+uShape.w),b); sh=smoothstep(.03*uShape.w+.004,-.012,e)*.5*uShape.w*(1.-in_); }
@@ -53,16 +54,20 @@ void main(){ vec2 p=pic(uv)-uBox.xy; p=vec2(p.x*uTurn.x+p.y*uTurn.y,p.y*uTurn.x-
 
 const F = {};
 
-// Pixels in order of their light, along lines that end where the light changes.
-F.sort = `void main(){ vec2 dir=uArg.xy, side=vec2(-dir.y,dir.x); vec2 p=pic(uv); float thick=max(1./uShort,1./760.); float lane=(floor(dot(p,side)/thick)+.5)*thick; float s=dot(p,dir); float id=floor(dot(p,side)/thick);
-	vec2 base=side*lane; float r=rnd(ivec2(int(id)+4000,int(uSeed*900.))); float group=noise(vec2(lane*17.+uSeed*3.,2.)); float reach=mix(.1,.62,uAmt)*mix(.35,1.,group)*(.55+.45*r);
-	float lo=uArg.z-.03+r*.05, hi=uArg.w; vec3 here=at(back(base+dir*s)); float l=luma(here); float region=smoothstep(.62-uAmt*.55,.66-uAmt*.5,fbm(vec2(lane*2.6+uSeed*7.,s*1.5),3)*.75+group*.25);
-	if(l<lo||l>hi||region<.5){ o=vec4(at(uv),1.); return; } float st=.0085; float a=0.,b=0.; vec2 e=uSize/uShort;
-	for(int i=1;i<64;i++){ float k=float(i)*st; if(k>reach) break; vec2 q=base+dir*(s-k); if(any(lessThan(q,vec2(0.)))||any(greaterThan(q,e))) break; float v=luma(at(back(q))); if(v<lo||v>hi) break; a=k; }
-	for(int i=1;i<64;i++){ float k=float(i)*st; if(k>reach) break; vec2 q=base+dir*(s+k); if(any(lessThan(q,vec2(0.)))||any(greaterThan(q,e))) break; float v=luma(at(back(q))); if(v<lo||v>hi) break; b=k; }
-	float all=a+b; if(all<.02){ o=vec4(at(uv),1.); return; } vec4 bin[10]; for(int i=0;i<10;i++) bin[i]=vec4(0.);
-	for(int i=0;i<30;i++){ vec3 c=at(back(base+dir*(s-a+all*(float(i)+.5)/30.))); int k=int(clamp((luma(c)-lo)/(hi-lo)*10.,0.,9.)); bin[k]+=vec4(c,1.); }
-	float want=a/all*30., sum=0.; vec3 c=here, last=vec3(-1.); for(int i=0;i<10;i++){ if(bin[i].a<.5) continue; vec3 m=bin[i].rgb/bin[i].a; if(last.x<0.) last=m; if(want<sum+bin[i].a){ c=mix(last,m,smoothstep(0.,1.,(want-sum)/bin[i].a*1.4)); break; } sum+=bin[i].a; last=m; c=m; }
+// Pixels in order of their light, along lines that end where the thing does; some lines are
+// dragged on past its edge.
+F.sort = `bool in_(vec3 c){ float l=luma(c); return distance(c,toScreen(uPal[0]))>uArg.z&&l<uArg.w; }
+void main(){ vec2 dir=uArg.xy, side=vec2(-dir.y,dir.x), p=pic(uv), e=uSize/uShort; float thick=max(1./uShort,1./760.); float id=floor(dot(p,side)/thick); float lane=(id+.5)*thick; float s=dot(p,dir); vec2 base=side*lane;
+	float r=rnd(ivec2(int(id)+4000,int(uSeed*900.))); float group=noise(vec2(lane*13.+uSeed*3.,2.))*.7+noise(vec2(lane*61.,uSeed*9.))*.3; vec3 here=at(back(base+dir*s));
+	float region=fbm(vec2(lane*2.1+uSeed*7.,s*1.1),3)*.6+group*.4; float need=.66-.42*uAmt; if(region<need){ o=vec4(at(uv),1.); return; }
+	float st=.0085; float reach=mix(.12,.6,uAmt)*(.35+.65*group);
+	if(!in_(here)){ float far=reach*pow(r,1.7)*smoothstep(need,need+.16,region)*1.25; for(int i=1;i<72;i++){ float k=float(i)*st*.7; if(k>far) break; vec2 q=base+dir*(s-k); if(any(lessThan(q,vec2(0.)))||any(greaterThan(q,e))) break; if(in_(at(back(q)))){ vec3 c=at(back(base+dir*(s-k-.006-k*.22))); o=vec4(mix(c,here,smoothstep(.65,1.,k/far)*.55),1.); return; } } o=vec4(at(uv),1.); return; }
+	float a=0.,b=0.; 
+	for(int i=1;i<64;i++){ float k=float(i)*st; if(k>reach) break; vec2 q=base+dir*(s-k); if(any(lessThan(q,vec2(0.)))||any(greaterThan(q,e))||!in_(at(back(q)))) break; a=k; }
+	for(int i=1;i<64;i++){ float k=float(i)*st; if(k>reach) break; vec2 q=base+dir*(s+k); if(any(lessThan(q,vec2(0.)))||any(greaterThan(q,e))||!in_(at(back(q)))) break; b=k; }
+	float all=a+b; if(all<.02){ o=vec4(at(uv),1.); return; } vec4 bin[12]; for(int i=0;i<12;i++) bin[i]=vec4(0.);
+	for(int i=0;i<30;i++){ vec3 c=at(back(base+dir*(s-a+all*(float(i)+.5)/30.))); int k=int(clamp(pow(luma(c),.8)*12.,0.,11.)); bin[k]+=vec4(c,1.); }
+	float want=a/all*30., sum=0.; vec3 c=here, last=vec3(-1.); for(int i=0;i<12;i++){ if(bin[i].a<.5) continue; vec3 m=bin[i].rgb/bin[i].a; if(last.x<0.) last=m; if(want<sum+bin[i].a){ c=mix(last,m,smoothstep(0.,1.,(want-sum)/bin[i].a*1.4)); break; } sum+=bin[i].a; last=m; c=m; }
 	o=vec4(c,1.); }`;
 
 // Blocks of a film that lost its place.
@@ -82,7 +87,7 @@ F.split = `void main(){ vec2 m=uv-.5; vec2 d=mix(uArg.xy*.5,m*1.3,uArg.z)*(.004+
 F.misprint = `void main(){ vec2 p=pic(uv); float k=.0022+.011*uAmt; float a=uSeed*6.28; vec2 d1=vec2(cos(a),sin(a))*k, d2=vec2(cos(a+2.3),sin(a+2.3))*k*.8; d1+=(noise(p*2.)-.5)*k*.6; vec3 c0=at(uv), c1=at(uv+back(d1)), c2=at(uv+back(d2)); vec3 paper=toScreen(uPal[0]); paper=max(paper,vec3(.25)); vec3 i0=c0/paper,i1=c1/paper,i2=c2/paper; float l0=min(1.,luma(i0)); vec3 ink=vec3(min(i1.r,1.3),min(i0.g,1.3),min(i2.b,1.3)); vec3 c=paper*mix(ink,i0,.25); float dry=smoothstep(.24,.4,fbm(p*190.,2)); c=mix(mix(c,paper,.35*(1.-l0)),c,dry); o=vec4(c,1.); }`;
 
 // Cells of one color, large where nothing happens.
-F.cells = `void main(){ vec2 p=pic(uv); float s=.0125+.02*uAmt; vec3 c=at(uv); float where=fbm(p*1.3+uSeed*4.,3); if(where>.62-uAmt*.34){ float k=where>.72-uAmt*.34?4.:where>.67-uAmt*.34?2.:1.; vec2 b=(floor(p/s/k)+.5)*s*k; c=vec3(0.); for(int i=0;i<9;i++) c+=at(back(b+(vec2(i%3,i/3)-1.)*s*k*.3)); c/=9.; } o=vec4(c,1.); }`;
+F.cells = `void main(){ vec2 p=pic(uv); float s=.009+.013*uAmt; vec3 c=at(uv); vec2 g=(floor(p/.09)+.5)*.09; float where=fbm(g*1.7+uSeed*4.,3)*.75+.25*rnd(ivec2(g*100.)); if(where>.62-uAmt*.2){ float k=where>.76-uAmt*.2?4.:where>.69-uAmt*.2?2.:1.; vec2 b=(floor(p/s/k)+.5)*s*k; c=vec3(0.); for(int i=0;i<9;i++) c+=at(back(b+(vec2(i%3,i/3)-1.)*s*k*.3)); c/=9.; } o=vec4(c,1.); }`;
 
 // Two or three colors only, mixed by eye.
 F.dither = `float bay(ivec2 p){ int x=p.x&7,y=p.y&7; int v=0; for(int i=0;i<3;i++){ int b=2-i; int q=((x>>i)&1)^((y>>i)&1); v|=q<<(2*b+1); v|=((y>>i)&1)<<(2*b); } return (float(v)+.5)/64.; }
@@ -112,11 +117,11 @@ F.folds = `void main(){ vec2 p=pic(uv), e=uSize/uShort; vec3 c=at(uv); float l=0
 	vec2 w=p*2.2; float a=abs(fbm(w+uSeed,4)-.5), b=abs(fbm(w+uSeed+vec2(.006),4)-.5); l+=(a-b)*3.*uArg.z; c*=1.+l*(.45+uAmt); vec3 fibre=mix(toScreen(uPal[0]),vec3(.93,.91,.87),.5); c=mix(c,fibre,wear*(.35+.5*uAmt)); o=vec4(c,1.); }`;
 
 // Scratches, hairs, specks.
-F.scratch = `float seg(vec2 p,vec2 a,vec2 b){ vec2 q=p-a,d=b-a; float h=clamp(dot(q,d)/dot(d,d),0.,1.); return length(q-d*h); }
-void main(){ vec2 p=pic(uv), e=uSize/uShort; vec3 c=at(uv); float px=1./uShort; float k=0.; int n=int(6.+34.*uAmt); for(int i=0;i<40;i++){ if(i>=n) break; float f=float(i)*7.; vec2 a=vec2(rnd1(f),rnd1(f+1.))*e; float t=uArg.x+(rnd1(f+2.)-.5)*(rnd1(f+5.)>.8?5.:.7); float len=.03+.5*pow(rnd1(f+3.),3.); vec2 b=a+vec2(cos(t),sin(t))*len; vec2 w=p+vec2(0.,(noise(p*4.+f)-.5)*.02); k=max(k,smoothstep(px*(.7+rnd1(f+4.)),0.,seg(w,a,b)-px*.2)*(.3+.7*rnd1(f+6.))*smoothstep(.15,.45,noise(p*70.+f))); } o=vec4(mix(c,uArg.y>.5?vec3(.95,.94,.9):toScreen(uPal[1]),k*.75),1.); }`;
+F.scratch = `void main(){ vec2 p=pic(uv), e=uSize/uShort; vec3 c=at(uv); float px=max(1./uShort,1./1400.); float k=0.; int n=int(3.+13.*uAmt); for(int i=0;i<25;i++){ if(i>=n) break; float f=float(i)*7.; vec2 m=vec2(rnd1(f),rnd1(f+1.))*e; float t=uArg.x+(rnd1(f+2.)-.5)*(rnd1(f+5.)>.7?6.:.35); vec2 d=vec2(cos(t),sin(t)); vec2 q=p-m; float s=dot(q,d); float bend=(noise(vec2(s*2.+f,f))-.5)*.05+(noise(vec2(s*30.,f+3.))-.5)*.0016; float far=abs(dot(q,vec2(-d.y,d.x))-bend); float len=.08+.9*pow(rnd1(f+3.),2.); float w=px*(.45+.8*rnd1(f+4.)*noise(vec2(s*9.,f))); float there=smoothstep(len,len*.3,abs(s))*smoothstep(.08,.3,noise(vec2(s*(14.+40.*rnd1(f+8.)),f+9.))); k=max(k,smoothstep(w*1.6,w*.2,far)*there*(.25+.75*rnd1(f+6.))); }
+	float worn=smoothstep(.72,.8,fbm(p*vec2(5.,90.)*mat2(cos(uArg.x),sin(uArg.x),-sin(uArg.x),cos(uArg.x))+uSeed,3))*.3*uAmt; k=max(k,worn*noise(p*300.)); o=vec4(mix(c,uArg.y>.5?vec3(.95,.94,.9):toScreen(uPal[1]),k*.5),1.); }`;
 
-F.dust = `void main(){ vec2 p=pic(uv); vec3 c=at(uv); float k=0.; for(int s=0;s<3;s++){ float f=s==0?26.:s==1?70.:180.; vec2 g=p*f, i=floor(g); vec2 r=rnd2(ivec2(i)+s*71+int(uSeed*500.)); float here=step(1.-.16*uAmt-.03,r.x)*smoothstep(.3,.6,noise(p*3.+uSeed)); vec2 d=fract(g)-vec2(.25+.5*r.y,.25+.5*fract(r.x*77.)); d.x*=1.+2.*fract(r.y*31.); float size=.05+.13*fract(r.y*91.); k=max(k,here*smoothstep(size+.05,size-.05,length(d)+(noise(g*9.)-.5)*.06)); } 
-	for(int i=0;i<9;i++){ if(float(i)>uAmt*9.) break; float f=float(i)*5.+300.; vec2 m=vec2(rnd1(f),rnd1(f+1.))*uSize/uShort; vec2 q=p-m; float a=rnd1(f+2.)*6.3; q=vec2(q.x*cos(a)+q.y*sin(a),q.y*cos(a)-q.x*sin(a)); float l=.012+.03*rnd1(f+3.); float y=q.y-sin(q.x*50.*rnd1(f+4.)+f)*.006; k=max(k,smoothstep(1.3/uShort,.3/uShort,abs(y))*step(abs(q.x),l)*.7); }
+F.dust = `void main(){ vec2 p=pic(uv); vec3 c=at(uv); float k=0.; for(int s=0;s<3;s++){ float f=s==0?60.:s==1?130.:260.; vec2 g=p*f, i=floor(g); vec2 r=rnd2(ivec2(i)+s*71+int(uSeed*500.)); float here=step(1.-(s==0?.035:.1)*uAmt-.015,r.x)*smoothstep(.35,.65,noise(p*3.+uSeed)); vec2 d=fract(g)-vec2(.25+.5*r.y,.25+.5*fract(r.x*77.)); d.x*=1.+2.*fract(r.y*31.); float size=.04+.13*fract(r.y*91.); k=max(k,here*smoothstep(size+.05,size-.05,length(d)+(noise(g*9.)-.5)*.1)*(s==0?1.:.7)); } 
+	for(int i=0;i<9;i++){ if(float(i)>uAmt*6.-1.) break; float f=float(i)*5.+300.; vec2 m=vec2(rnd1(f),rnd1(f+1.))*uSize/uShort; vec2 q=p-m; float a=rnd1(f+2.)*6.3; q=vec2(q.x*cos(a)+q.y*sin(a),q.y*cos(a)-q.x*sin(a)); float l=.008+.02*rnd1(f+3.); float y=q.y-sin(q.x*50.*rnd1(f+4.)+f)*.006; k=max(k,smoothstep(1.3/uShort,.3/uShort,abs(y))*step(abs(q.x),l)*.7); }
 	float white=uArg.y; o=vec4(mix(c,white>.5?vec3(.92,.91,.88):toScreen(uPal[1]),k*.72),1.); }`;
 
 // Thin plastic pulled over it, creased, with the light on its creases.
