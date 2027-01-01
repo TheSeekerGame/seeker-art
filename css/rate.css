@@ -1,0 +1,39 @@
+/* One picture, two answers. */
+.ask { --size: min(100vw - 40px, 100dvh - 236px, 900px); flex: 1; display: flex; flex-direction: column; align-items: center; gap: 16px; }
+.stage { position: relative; width: var(--size); height: var(--size); touch-action: pan-y; cursor: grab; user-select: none; -webkit-user-select: none; }
+.stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: 4px; background: #0d0d0f; visibility: hidden; }
+.stage .now { visibility: visible; z-index: 1; }
+.stage .next { visibility: visible; }
+.stage .gone { visibility: visible; z-index: 2; pointer-events: none; transition: transform .22s ease-in, opacity .22s ease-in; opacity: 0; }
+
+.why { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
+.why button { height: 30px; padding: 0 13px; border: 1px solid var(--line); border-radius: 99px; color: var(--muted); font-size: 12px; }
+.why .on { border-color: var(--text); color: var(--text); }
+
+.say { display: grid; grid-template-columns: 1fr 52px 1fr; gap: 10px; align-items: center; width: min(100%, 460px); padding-bottom: max(20px, env(safe-area-inset-bottom)); }
+.say button { display: inline-flex; align-items: center; justify-content: center; gap: 10px; height: 56px; border-radius: 99px; border: 1px solid var(--line-2); font-size: 15px; font-weight: 500; }
+.say svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.say .undo { height: 44px; width: 44px; justify-self: center; color: var(--muted); border-color: var(--line); }
+.say .undo:disabled { opacity: .3; cursor: default; }
+.say button:active, .say .pressed { transform: scale(.96); background: var(--white); color: #0a0a0b; }
+@media (hover: hover) { .say button:not(:disabled):hover { border-color: var(--line-3); } .why button:hover { color: var(--text); } }
+
+.told { padding-bottom: 60px; }
+.do { display: flex; flex-wrap: wrap; gap: 8px; }
+.do .btn { height: 42px; padding: 0 20px; font-size: 13px; }
+.do .main { background: var(--white); color: #0a0a0b; border-color: var(--white); }
+.do .quiet { border-color: transparent; color: var(--muted); }
+#text { display: block; width: 100%; height: 140px; margin-top: 14px; padding: 12px; background: #0d0d0f; color: var(--text-2); border: 1px solid var(--line-2); border-radius: 8px; font: inherit; font-size: 12px; resize: vertical; }
+.told h2 { margin: 34px 0 0; font-size: 13px; font-weight: 500; color: var(--text-2); }
+.told .tiles { grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); gap: 6px; margin-top: 12px; }
+.told .tile { aspect-ratio: 1; }
+.traits { display: grid; grid-template-columns: repeat(2, minmax(0, 300px)); gap: 0 40px; }
+.traits ul { list-style: none; margin: 10px 0 0; padding: 0; }
+.traits li { display: flex; gap: 10px; justify-content: space-between; padding: 4px 0; border-bottom: 1px solid var(--line); }
+.traits b { font-weight: 400; }
+.traits i, .traits small { font-style: normal; font-size: 12px; color: var(--muted); }
+.traits small { margin-right: auto; }
+
+@media (prefers-reduced-motion: reduce) { .stage .gone { transition: none; } .say button:active, .say .pressed { transform: none; } }
+@media (max-width: 640px) { .top { flex-wrap: nowrap; } .why { gap: 5px; } .why button { padding: 0 9px; font-size: 11px; } .told .tiles { grid-template-columns: repeat(4, 1fr); } .traits { gap: 0 20px; } }
+@media (max-height: 560px) { .ask { --size: min(100vw - 40px, 100dvh - 170px); gap: 10px; } .say button { height: 44px; } .top { padding-top: 8px; padding-bottom: 8px; } }

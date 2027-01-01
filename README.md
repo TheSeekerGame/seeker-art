@@ -46,6 +46,10 @@ npm test
 
 There is nothing to build and nothing to install.
 
+## Yes or no
+
+[`/rate/`](https://theseekergame.github.io/seeker-art/rate/) asks about one cover after another and keeps the answers in the browser. Its results copy as text, and `node tools/votes.mjs votes.txt sheets/` counts what was liked and draws it on sheets. That is what the taste is tuned by.
+
 ## License
 
 AGPL-3.0. The pictures are yours.

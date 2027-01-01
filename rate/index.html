@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+		<title>SEEKER ART: yes or no</title>
+		<meta name="robots" content="noindex" />
+		<meta name="theme-color" content="#000000" />
+		<link rel="icon" href="../favicon.png" />
+		<link rel="preconnect" href="https://fonts.googleapis.com" />
+		<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+		<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+		<link rel="stylesheet" href="../css/app.css" />
+		<link rel="stylesheet" href="../css/rate.css" />
+	</head>
+	<body>
+		<header class="top">
+			<h1 class="brand">SEEKER ART</h1>
+			<button type="button" class="btn" id="see"></button>
+		</header>
+
+		<main class="ask" id="ask">
+			<div class="stage" id="stage"><noscript>This needs JavaScript and WebGL.</noscript></div>
+			<div class="why" id="why" role="group" aria-label="because of"></div>
+			<div class="say">
+				<button type="button" class="no" id="no" aria-label="no"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19" /></svg>no</button>
+				<button type="button" class="undo" id="undo" aria-label="back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6L4 11l5 5M4.500 11H15a5 5 0 0 1 0 10h-2" /></svg></button>
+				<button type="button" class="yes" id="yes" aria-label="yes"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20S4 15.200 4 9.400A4.300 4.300 0 0 1 12 7a4.300 4.300 0 0 1 8 2.400C20 15.200 12 20 12 20z" /></svg>yes</button>
+			</div>
+		</main>
+
+		<main class="told" id="told" hidden>
+			<div class="do">
+				<button type="button" class="btn main" id="copy">copy for Claude</button>
+				<button type="button" class="btn" id="more">keep going</button>
+				<button type="button" class="btn quiet" id="over">start over</button>
+			</div>
+			<textarea id="text" readonly hidden aria-label="all votes as text"></textarea>
+			<div class="traits" id="traits" hidden>
+				<section><h2>more often yes</h2><ul id="good"></ul></section>
+				<section><h2>more often no</h2><ul id="bad"></ul></section>
+			</div>
+			<section><h2 id="yesses"></h2><div class="tiles" id="liked"></div></section>
+			<section><h2 id="noes"></h2><div class="tiles" id="not"></div></section>
+		</main>
+		<p class="toast" id="toast" role="status"></p>
+		<script type="module" src="../js/rate.js"></script>
+	</body>
+</html>
